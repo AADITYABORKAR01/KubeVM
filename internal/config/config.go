@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/spf13/viper"
 )
@@ -45,10 +46,9 @@ func Load() (*Config, error) {
 	if err := viper.ReadInConfig(); err != nil {
 		var notFound viper.ConfigFileNotFoundError
 		if !errors.As(err, &notFound) {
-			// Also handle the case where the file simply doesn't exist on disk
-			// (os.PathError is not a ConfigFileNotFoundError in all viper versions)
-			_ = err // gracefully ignore file-not-found errors
+			return nil, fmt.Errorf("reading config: %w", err)
 		}
+		// file not found is OK — use defaults and env vars
 	}
 
 	var cfg Config
