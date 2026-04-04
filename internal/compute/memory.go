@@ -1,0 +1,145 @@
+package compute
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	kubevirtv1 "kubevirt.io/api/core/v1"
+)
+
+type hotplugMemoryRequest struct {
+	AddMemoryMB int64 `json:"addMemoryMb" binding:"required,min=256"`
+}
+
+type hugepagesRequest struct {
+	PageSize string `json:"pageSize" binding:"required"` // "2Mi" or "1Gi"
+}
+
+type memoryDumpRequest struct {
+	ClaimName string `json:"claimName" binding:"required"`
+}
+
+// GetMemoryConfig godoc
+// @Summary      Get memory config
+// @Description  Returns memory configuration of a VirtualMachine
+// @Tags         compute
+// @Produce      json
+// @Param        name path string true "VM name"
+// @Success      200
+// @Failure      404  {object}  apierrors.APIError
+// @Router       /compute/vms/{name}/memory [get]
+func (h *Handler) GetMemoryConfig(c *gin.Context) {
+	ctx := context.Background()
+	opts := &metav1.GetOptions{}
+	vm, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Get(ctx, c.Param("name"), opts)
+	if err != nil {
+		apierrors.K8sError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"memory":    vm.Spec.Template.Spec.Domain.Resources.Requests,
+		"hugepages": vm.Spec.Template.Spec.Domain.Memory,
+	})
+}
+
+// HotplugMemory godoc
+// @Summary      Hotplug memory
+// @Description  Adds memory to a running VirtualMachine via hotplug
+// @Tags         compute
+// @Accept       json
+// @Produce      json
+// @Param        name path string true "VM name"
+// @Param        body body hotplugMemoryRequest true "Memory to add in MB"
+// @Success      200
+// @Failure      400  {object}  apierrors.APIError
+// @Router       /compute/vms/{name}/memory/hotplug [put]
+func (h *Handler) HotplugMemory(c *gin.Context) {
+	var req hotplugMemoryRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		apierrors.BadRequest(c, err.Error())
+		return
+	}
+	qty := resource.NewQuantity(req.AddMemoryMB*1024*1024, resource.BinarySI)
+	patch := map[string]interface{}{
+		"spec": map[string]interface{}{
+			"template": map[string]interface{}{
+				"spec": map[string]interface{}{
+					"domain": map[string]interface{}{
+						"memory": map[string]interface{}{
+							"maxGuest": qty.String(),
+						},
+					},
+				},
+			},
+		},
+	}
+	h.applyVMPatch(c, patch)
+}
+
+// SetHugepages godoc
+// @Summary      Configure hugepages
+// @Description  Sets hugepage size for a VirtualMachine
+// @Tags         compute
+// @Accept       json
+// @Produce      json
+// @Param        name path string true "VM name"
+// @Param        body body hugepagesRequest true "Hugepage config"
+// @Success      200
+// @Failure      400  {object}  apierrors.APIError
+// @Router       /compute/vms/{name}/memory/hugepages [put]
+func (h *Handler) SetHugepages(c *gin.Context) {
+	var req hugepagesRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		apierrors.BadRequest(c, err.Error())
+		return
+	}
+	patch := map[string]interface{}{
+		"spec": map[string]interface{}{
+			"template": map[string]interface{}{
+				"spec": map[string]interface{}{
+					"domain": map[string]interface{}{
+						"memory": map[string]interface{}{
+							"hugepages": map[string]interface{}{"pageSize": req.PageSize},
+						},
+					},
+				},
+			},
+		},
+	}
+	h.applyVMPatch(c, patch)
+}
+
+// TriggerMemoryDump godoc
+// @Summary      Trigger memory dump
+// @Description  Creates a memory dump of a VirtualMachine to a PVC
+// @Tags         compute
+// @Accept       json
+// @Produce      json
+// @Param        name path string true "VM name"
+// @Param        body body memoryDumpRequest true "Memory dump config"
+// @Success      202
+// @Failure      400  {object}  apierrors.APIError
+// @Router       /compute/vms/{name}/memory/dump [post]
+func (h *Handler) TriggerMemoryDump(c *gin.Context) {
+	var req memoryDumpRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		apierrors.BadRequest(c, err.Error())
+		return
+	}
+	ctx := context.Background()
+	name := c.Param("name")
+	// VirtualMachineMemoryDumpRequest requires Phase to be set; use Associating as initial phase.
+	err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).MemoryDump(ctx, name, &kubevirtv1.VirtualMachineMemoryDumpRequest{
+		ClaimName: req.ClaimName,
+		Phase:     kubevirtv1.MemoryDumpAssociating,
+	})
+	if err != nil {
+		apierrors.K8sError(c, err)
+		return
+	}
+	c.JSON(http.StatusAccepted, gin.H{"message": "memory dump initiated", "claimName": req.ClaimName})
+}
