@@ -54,8 +54,10 @@ func (h *Handler) HotplugInterface(c *gin.Context) {
 	ifaceName := c.Param("iface")
 
 	var req HotplugInterfaceRequest
-	// Body is optional; ignore bind errors.
-	_ = c.ShouldBindJSON(&req)
+	if err := c.ShouldBindJSON(&req); err != nil {
+		apierrors.BadRequest(c, err.Error())
+		return
+	}
 
 	ctx := context.Background()
 	vmi, err := h.clients.KubeVirt.VirtualMachineInstance(h.clients.Namespace).Get(ctx, name, &metav1.GetOptions{})

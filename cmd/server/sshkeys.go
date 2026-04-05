@@ -29,11 +29,19 @@ func registerSSHKeyRoutes(rg *gin.RouterGroup, database *db.DB, logger *zap.Logg
 		results, err := database.Query([]gorqlite.ParameterizedStatement{{
 			Query: "SELECT id, name, public_key, created_at FROM ssh_keys ORDER BY created_at DESC",
 		}})
-		if err != nil || len(results) == 0 {
+		if err != nil {
 			apierrors.InternalError(c, err)
 			return
 		}
+		if len(results) == 0 {
+			c.JSON(http.StatusOK, []sshKeyResponse{})
+			return
+		}
 		rows := results[0]
+		if rows.Err != nil {
+			apierrors.InternalError(c, rows.Err)
+			return
+		}
 		var keys []sshKeyResponse
 		for rows.Next() {
 			var k sshKeyResponse

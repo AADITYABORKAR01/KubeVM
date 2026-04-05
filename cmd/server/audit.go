@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	gorqlite "github.com/rqlite/gorqlite"
@@ -25,8 +26,17 @@ func registerAuditRoutes(rg *gin.RouterGroup, database *db.DB, logger *zap.Logge
 		vmName := c.Query("vm_name")
 		action := c.Query("action")
 		status := c.Query("status")
-		limit := c.DefaultQuery("limit", "100")
-		offset := c.DefaultQuery("offset", "0")
+		limitStr := c.DefaultQuery("limit", "100")
+		offsetStr := c.DefaultQuery("offset", "0")
+
+		limitVal, err := strconv.Atoi(limitStr)
+		if err != nil || limitVal < 0 {
+			limitVal = 100
+		}
+		offsetVal, err := strconv.Atoi(offsetStr)
+		if err != nil || offsetVal < 0 {
+			offsetVal = 0
+		}
 
 		query := "SELECT id, vm_name, action, payload, status, created_at FROM audit_log WHERE 1=1"
 		args := []interface{}{}
@@ -44,17 +54,25 @@ func registerAuditRoutes(rg *gin.RouterGroup, database *db.DB, logger *zap.Logge
 			args = append(args, status)
 		}
 		query += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
-		args = append(args, limit, offset)
+		args = append(args, limitVal, offsetVal)
 
 		results, err := database.Query([]gorqlite.ParameterizedStatement{{
 			Query:     query,
 			Arguments: args,
 		}})
-		if err != nil || len(results) == 0 {
+		if err != nil {
 			apierrors.InternalError(c, err)
 			return
 		}
+		if len(results) == 0 {
+			c.JSON(http.StatusOK, []auditEntry{})
+			return
+		}
 		rows := results[0]
+		if rows.Err != nil {
+			apierrors.InternalError(c, rows.Err)
+			return
+		}
 		var entries []auditEntry
 		for rows.Next() {
 			var e auditEntry

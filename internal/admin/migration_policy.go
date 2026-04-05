@@ -63,7 +63,11 @@ func (h *Handler) CreateMigrationPolicy(c *gin.Context) {
 	spec := migrationsv1.MigrationPolicySpec{}
 
 	if req.BandwidthPerMigration != "" {
-		q := resource.MustParse(req.BandwidthPerMigration)
+		q, err := resource.ParseQuantity(req.BandwidthPerMigration)
+		if err != nil {
+			apierrors.BadRequest(c, "invalid bandwidthPerMigration: "+err.Error())
+			return
+		}
 		spec.BandwidthPerMigration = &q
 	}
 

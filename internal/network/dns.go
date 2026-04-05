@@ -3,6 +3,7 @@ package network
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
@@ -48,9 +49,9 @@ func (h *Handler) ListDNSRecords(c *gin.Context) {
 				continue
 			}
 			// key format: "dns:<hostname>"
-			hostname := ""
-			if len(key) > 4 {
-				hostname = key[4:] // strip "dns:" prefix
+			hostname := strings.TrimPrefix(key, "dns:")
+			if hostname == "" {
+				continue // skip malformed "dns:" key with no hostname
 			}
 			records = append(records, DNSRecord{
 				VMName:   vmName,
