@@ -22,6 +22,7 @@ type setResourcesRequest struct {
 type nodeAssignmentRequest struct {
 	NodeName     string            `json:"nodeName"`
 	NodeSelector map[string]string `json:"nodeSelector"`
+	Affinity     *corev1.Affinity  `json:"affinity"`
 }
 
 // GetResources godoc
@@ -176,6 +177,9 @@ func (h *Handler) SetNodeAssignment(c *gin.Context) {
 	}
 	if len(req.NodeSelector) > 0 {
 		vm.Spec.Template.Spec.NodeSelector = req.NodeSelector
+	}
+	if req.Affinity != nil {
+		vm.Spec.Template.Spec.Affinity = req.Affinity
 	}
 	// VirtualMachineInterface.Update does not accept UpdateOptions
 	updated, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Update(ctx, vm)
