@@ -103,7 +103,7 @@ func (h *Handler) CreateService(c *gin.Context) {
 		ports = append(ports, corev1.ServicePort{
 			Name:       p.Name,
 			Port:       p.Port,
-			TargetPort: intstr.FromInt32(p.TargetPort),
+			TargetPort: intstr.FromInt(int(p.TargetPort)),
 			Protocol:   proto,
 		})
 	}

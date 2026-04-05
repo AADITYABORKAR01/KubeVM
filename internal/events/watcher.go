@@ -6,59 +6,67 @@ import (
 
 	"github.com/mayankgongal/industrial-project/internal/k8s"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/watch"
-	"k8s.io/client-go/tools/cache"
 	kubevirtv1 "kubevirt.io/api/core/v1"
 )
 
-// StartWatcher starts a Kubernetes informer that publishes VM state changes to the broker.
+// StartWatcher starts a polling loop that publishes VM state changes to the broker.
+// It polls the KubeVirt API every 30 seconds and emits events for added, updated, and deleted VMs.
 func StartWatcher(clients *k8s.Clients, broker *Broker, namespace string, stopCh <-chan struct{}) {
-	lw := &cache.ListWatch{
-		ListFunc: func(opts metav1.ListOptions) (runtime.Object, error) {
-			return clients.KubeVirt.VirtualMachine(namespace).List(context.Background(), opts)
-		},
-		WatchFunc: func(opts metav1.ListOptions) (watch.Interface, error) {
-			return clients.KubeVirt.VirtualMachine(namespace).Watch(context.Background(), opts)
-		},
-	}
+	go func() {
+		prevState := make(map[string]*kubevirtv1.VirtualMachine)
 
-	_, controller := cache.NewInformer(
-		lw,
-		&kubevirtv1.VirtualMachine{},
-		30*time.Second,
-		cache.ResourceEventHandlerFuncs{
-			AddFunc: func(obj interface{}) {
-				if vm, ok := obj.(*kubevirtv1.VirtualMachine); ok {
-					broker.Publish(Event{
-						Type:   "vm.created",
-						VMName: vm.Name,
-						Data:   vmStatus(vm),
-					})
-				}
-			},
-			UpdateFunc: func(_, newObj interface{}) {
-				if vm, ok := newObj.(*kubevirtv1.VirtualMachine); ok {
-					broker.Publish(Event{
-						Type:   "vm.updated",
-						VMName: vm.Name,
-						Data:   vmStatus(vm),
-					})
-				}
-			},
-			DeleteFunc: func(obj interface{}) {
-				if vm, ok := obj.(*kubevirtv1.VirtualMachine); ok {
-					broker.Publish(Event{
-						Type:   "vm.deleted",
-						VMName: vm.Name,
-						Data:   nil,
-					})
-				}
-			},
-		},
-	)
+		for {
+			select {
+			case <-stopCh:
+				return
+			default:
+			}
 
-	go controller.Run(stopCh)
+			opts := &metav1.ListOptions{}
+			list, err := clients.KubeVirt.VirtualMachine(namespace).List(context.Background(), opts)
+			if err == nil {
+				currentState := make(map[string]*kubevirtv1.VirtualMachine, len(list.Items))
+				for i := range list.Items {
+					vm := &list.Items[i]
+					currentState[vm.Name] = vm
+
+					prev, existed := prevState[vm.Name]
+					if !existed {
+						broker.Publish(Event{
+							Type:   "vm.created",
+							VMName: vm.Name,
+							Data:   vmStatus(vm),
+						})
+					} else if prev.ResourceVersion != vm.ResourceVersion {
+						broker.Publish(Event{
+							Type:   "vm.updated",
+							VMName: vm.Name,
+							Data:   vmStatus(vm),
+						})
+					}
+				}
+
+				for name, vm := range prevState {
+					if _, found := currentState[name]; !found {
+						broker.Publish(Event{
+							Type:   "vm.deleted",
+							VMName: name,
+							Data:   nil,
+						})
+						_ = vm
+					}
+				}
+
+				prevState = currentState
+			}
+
+			select {
+			case <-stopCh:
+				return
+			case <-time.After(30 * time.Second):
+			}
+		}
+	}()
 }
 
 // vmStatus extracts a minimal status summary from a VirtualMachine.
