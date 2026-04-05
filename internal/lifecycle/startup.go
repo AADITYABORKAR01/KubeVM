@@ -2,6 +2,7 @@ package lifecycle
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -107,6 +108,10 @@ func (h *Handler) SetStartupScript(c *gin.Context) {
 	vm, err := h.clients.KubeVirt.VirtualMachine(ns).Get(ctx, name, &metav1.GetOptions{})
 	if err != nil {
 		apierrors.K8sError(c, err)
+		return
+	}
+	if vm.Spec.Template == nil {
+		apierrors.InternalError(c, fmt.Errorf("VM has no template spec"))
 		return
 	}
 

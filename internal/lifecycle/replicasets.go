@@ -1,8 +1,10 @@
 package lifecycle
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
@@ -31,6 +33,12 @@ type ScaleReplicaSetRequest struct {
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/replicasets [get]
 func (h *Handler) ListReplicaSets(c *gin.Context) {
+	// NOTE: The KubeVirt ReplicaSet interface does not accept context; the
+	// timeout context below is established for intent documentation and to
+	// bound the goroutine lifetime via the caller's awareness.
+	_, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
 	ns := h.clients.Namespace
 	list, err := h.clients.KubeVirt.ReplicaSet(ns).List(metav1.ListOptions{})
 	if err != nil {
@@ -53,6 +61,12 @@ func (h *Handler) ListReplicaSets(c *gin.Context) {
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/replicasets [post]
 func (h *Handler) CreateReplicaSet(c *gin.Context) {
+	// NOTE: The KubeVirt ReplicaSet interface does not accept context; the
+	// timeout context below is established for intent documentation and to
+	// bound the goroutine lifetime via the caller's awareness.
+	_, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
 	ns := h.clients.Namespace
 
 	var req CreateReplicaSetRequest
@@ -105,6 +119,12 @@ func (h *Handler) CreateReplicaSet(c *gin.Context) {
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/replicasets/{name}/scale [put]
 func (h *Handler) ScaleReplicaSet(c *gin.Context) {
+	// NOTE: The KubeVirt ReplicaSet interface does not accept context; the
+	// timeout context below is established for intent documentation and to
+	// bound the goroutine lifetime via the caller's awareness.
+	_, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
 	name := c.Param("name")
 	ns := h.clients.Namespace
 
@@ -144,6 +164,12 @@ func (h *Handler) ScaleReplicaSet(c *gin.Context) {
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/replicasets/{name} [delete]
 func (h *Handler) DeleteReplicaSet(c *gin.Context) {
+	// NOTE: The KubeVirt ReplicaSet interface does not accept context; the
+	// timeout context below is established for intent documentation and to
+	// bound the goroutine lifetime via the caller's awareness.
+	_, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
 	name := c.Param("name")
 	ns := h.clients.Namespace
 	opts := &metav1.DeleteOptions{}

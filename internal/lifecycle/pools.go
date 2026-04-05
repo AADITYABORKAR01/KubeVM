@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	kubevirtv1 "kubevirt.io/api/core/v1"
 	poolv1 "kubevirt.io/api/pool/v1alpha1"
 )
 
@@ -65,6 +66,34 @@ func (h *Handler) CreatePool(c *gin.Context) {
 		},
 		Spec: poolv1.VirtualMachinePoolSpec{
 			Replicas: &replicas,
+			Selector: &metav1.LabelSelector{
+				MatchLabels: map[string]string{
+					"kubevirt.io/pool": req.Name,
+				},
+			},
+			VirtualMachineTemplate: &poolv1.VirtualMachineTemplateSpec{
+				ObjectMeta: metav1.ObjectMeta{
+					Labels: map[string]string{
+						"kubevirt.io/pool": req.Name,
+					},
+				},
+				Spec: kubevirtv1.VirtualMachineSpec{
+					RunStrategy: func() *kubevirtv1.VirtualMachineRunStrategy {
+						s := kubevirtv1.RunStrategyAlways
+						return &s
+					}(),
+					Template: &kubevirtv1.VirtualMachineInstanceTemplateSpec{
+						ObjectMeta: metav1.ObjectMeta{
+							Labels: map[string]string{
+								"kubevirt.io/pool": req.Name,
+							},
+						},
+						Spec: kubevirtv1.VirtualMachineInstanceSpec{
+							Domain: kubevirtv1.DomainSpec{},
+						},
+					},
+				},
+			},
 		},
 	}
 

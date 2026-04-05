@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -262,13 +263,29 @@ func (h *Handler) InjectSSHKey(c *gin.Context) {
 		return
 	}
 
-	// Append the SSH key to userData.
-	userData := string(secret.Data["userData"])
-	userData += fmt.Sprintf("\nssh_authorized_keys:\n  - %s\n", pubKey)
+	// Safe read with nil check first.
+	existingUserData := ""
+	if secret.Data != nil {
+		existingUserData = string(secret.Data["userData"])
+	}
+
+	// Build the SSH key injection - append to existing cloud-init if present.
+	sshLine := fmt.Sprintf("\nssh_authorized_keys:\n  - %s\n", pubKey)
+	var newUserData string
+	if existingUserData == "" {
+		newUserData = "#cloud-config" + sshLine
+	} else if strings.Contains(existingUserData, "ssh_authorized_keys:") {
+		// Already has ssh_authorized_keys section - append the key.
+		newUserData = existingUserData + "  - " + pubKey + "\n"
+	} else {
+		newUserData = existingUserData + sshLine
+	}
+
+	// Ensure Data map exists before writing.
 	if secret.Data == nil {
 		secret.Data = make(map[string][]byte)
 	}
-	secret.Data["userData"] = []byte(userData)
+	secret.Data["userData"] = []byte(newUserData)
 
 	if _, err := h.clients.Kubernetes.CoreV1().Secrets(ns).Update(ctx, secret, metav1.UpdateOptions{}); err != nil {
 		apierrors.K8sError(c, err)
@@ -279,6 +296,10 @@ func (h *Handler) InjectSSHKey(c *gin.Context) {
 	vm, err := h.clients.KubeVirt.VirtualMachine(ns).Get(ctx, name, &metav1.GetOptions{})
 	if err != nil {
 		apierrors.K8sError(c, err)
+		return
+	}
+	if vm.Spec.Template == nil {
+		apierrors.InternalError(c, fmt.Errorf("VM has no template spec"))
 		return
 	}
 	for i := range vm.Spec.Template.Spec.Volumes {
