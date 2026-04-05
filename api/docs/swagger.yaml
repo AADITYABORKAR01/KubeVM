@@ -1,1 +1,4003 @@
-{}
+basePath: /api/v1
+definitions:
+  admin.ComponentStatus:
+    properties:
+      name:
+        type: string
+      phase:
+        description: 'PodPhase: Pending, Running, Succeeded, Failed, Unknown'
+        type: string
+    type: object
+  admin.CreateMigrationPolicyRequest:
+    properties:
+      allowAutoConverge:
+        type: boolean
+      allowPostCopy:
+        type: boolean
+      bandwidthPerMigration:
+        type: string
+      completionTimeoutPerGiB:
+        type: integer
+      name:
+        type: string
+      selectors:
+        additionalProperties:
+          type: string
+        type: object
+    required:
+    - name
+    type: object
+  admin.FeatureGateStatus:
+    properties:
+      enabled:
+        type: boolean
+      name:
+        type: string
+    type: object
+  admin.HealthResponse:
+    properties:
+      kubernetes:
+        type: string
+      kubevirt:
+        type: string
+      rqlite:
+        type: string
+      status:
+        type: string
+      version:
+        type: string
+    type: object
+  admin.NodeInfo:
+    properties:
+      labels:
+        additionalProperties:
+          type: string
+        type: object
+      name:
+        type: string
+      status:
+        type: string
+      vmiCount:
+        type: integer
+    type: object
+  admin.ProbeStatus:
+    properties:
+      liveness:
+        type: string
+      readiness:
+        type: string
+    type: object
+  admin.SetFeatureGateRequest:
+    properties:
+      enabled:
+        type: boolean
+    type: object
+  admin.UpdateKSMRequest:
+    properties:
+      nodeLabelSelector:
+        additionalProperties:
+          type: string
+        description: NodeLabelSelector filters nodes eligible for KSM (matchLabels
+          map).
+        type: object
+    type: object
+  apierrors.APIError:
+    properties:
+      code:
+        type: string
+      details:
+        type: string
+      error:
+        type: string
+    type: object
+  compute.CreateVMRequest:
+    properties:
+      annotations:
+        additionalProperties:
+          type: string
+        type: object
+      cpuCores:
+        minimum: 1
+        type: integer
+      diskGb:
+        minimum: 10
+        type: integer
+      distro:
+        type: string
+      labels:
+        additionalProperties:
+          type: string
+        type: object
+      memoryMb:
+        minimum: 512
+        type: integer
+      name:
+        type: string
+      namespace:
+        type: string
+      sshKeyId:
+        type: string
+      version:
+        type: string
+    required:
+    - cpuCores
+    - diskGb
+    - distro
+    - memoryMb
+    - name
+    type: object
+  compute.assignDeviceRequest:
+    properties:
+      name:
+        description: e.g. "vendor.com/device"
+        type: string
+      tag:
+        type: string
+      type:
+        description: '"hostdev" or "mediated"'
+        type: string
+    required:
+    - name
+    - tag
+    - type
+    type: object
+  compute.dedicatedCPURequest:
+    properties:
+      enabled:
+        type: boolean
+      isolateEmulatorThread:
+        type: boolean
+    type: object
+  compute.firmwareRequest:
+    properties:
+      bootloaderType:
+        description: '"bios" or "efi"'
+        type: string
+      secureBoot:
+        type: boolean
+    type: object
+  compute.hotplugCPURequest:
+    properties:
+      sockets:
+        minimum: 1
+        type: integer
+    required:
+    - sockets
+    type: object
+  compute.hotplugMemoryRequest:
+    properties:
+      addMemoryMb:
+        minimum: 256
+        type: integer
+    required:
+    - addMemoryMb
+    type: object
+  compute.hugepagesRequest:
+    properties:
+      pageSize:
+        description: '"2Mi" or "1Gi"'
+        type: string
+    required:
+    - pageSize
+    type: object
+  compute.memoryDumpRequest:
+    properties:
+      claimName:
+        type: string
+    required:
+    - claimName
+    type: object
+  compute.migrationPolicyRequest:
+    properties:
+      allowAutoConverge:
+        type: boolean
+      allowPostCopy:
+        type: boolean
+      bandwidthPerMigration:
+        type: string
+      completionTimeoutPerGiB:
+        type: integer
+    type: object
+  compute.nodeAssignmentRequest:
+    properties:
+      affinity:
+        additionalProperties: true
+        description: Affinity accepts a raw Kubernetes Affinity object (NodeAffinity,
+          PodAffinity, PodAntiAffinity).
+        type: object
+      nodeName:
+        type: string
+      nodeSelector:
+        additionalProperties:
+          type: string
+        type: object
+    type: object
+  compute.numaRequest:
+    properties:
+      guestMappingPassthrough:
+        type: boolean
+    type: object
+  compute.overcommitRequest:
+    properties:
+      cpuOvercommitRatio:
+        type: number
+    type: object
+  compute.setResourcesRequest:
+    properties:
+      cpuLimit:
+        type: string
+      cpuRequest:
+        type: string
+      memLimit:
+        type: string
+      memRequest:
+        type: string
+    type: object
+  compute.tpmRequest:
+    properties:
+      enabled:
+        type: boolean
+      persistent:
+        type: boolean
+    type: object
+  compute.uefiRequest:
+    properties:
+      secureBoot:
+        type: boolean
+    type: object
+  compute.vsockRequest:
+    properties:
+      enabled:
+        type: boolean
+    type: object
+  distros.Distro:
+    properties:
+      defaultUser:
+        type: string
+      displayName:
+        type: string
+      family:
+        type: string
+      minDiskGb:
+        type: integer
+      name:
+        type: string
+      versions:
+        items:
+          $ref: '#/definitions/distros.Version'
+        type: array
+    type: object
+  distros.Version:
+    properties:
+      imageUrl:
+        type: string
+      latest:
+        type: boolean
+      tag:
+        type: string
+    type: object
+  lifecycle.ConsoleAccessResponse:
+    properties:
+      wsUrl:
+        type: string
+    type: object
+  lifecycle.CreateInstanceTypeRequest:
+    properties:
+      cpu:
+        type: integer
+      memory:
+        description: e.g. "2Gi"
+        type: string
+      name:
+        type: string
+    required:
+    - cpu
+    - memory
+    - name
+    type: object
+  lifecycle.CreatePoolRequest:
+    properties:
+      name:
+        type: string
+      replicas:
+        type: integer
+    required:
+    - name
+    - replicas
+    type: object
+  lifecycle.CreatePreferenceRequest:
+    properties:
+      name:
+        type: string
+      preferredCpuTopology:
+        description: '"sockets"|"cores"|"threads"'
+        type: string
+    required:
+    - name
+    type: object
+  lifecycle.CreateReplicaSetRequest:
+    properties:
+      name:
+        type: string
+      replicas:
+        type: integer
+    required:
+    - name
+    - replicas
+    type: object
+  lifecycle.CreateTemplateRequest:
+    properties:
+      annotations:
+        additionalProperties:
+          type: string
+        type: object
+      cpuCores:
+        minimum: 1
+        type: integer
+      labels:
+        additionalProperties:
+          type: string
+        type: object
+      memoryMb:
+        minimum: 512
+        type: integer
+      name:
+        type: string
+      namespace:
+        type: string
+    required:
+    - cpuCores
+    - memoryMb
+    - name
+    type: object
+  lifecycle.InjectSSHKeyRequest:
+    properties:
+      sshKeyId:
+        type: string
+    required:
+    - sshKeyId
+    type: object
+  lifecycle.InstantiateTemplateRequest:
+    properties:
+      vmName:
+        type: string
+    required:
+    - vmName
+    type: object
+  lifecycle.RolloutStrategyResponse:
+    properties:
+      strategy:
+        type: string
+    type: object
+  lifecycle.RunStrategyResponse:
+    properties:
+      strategy:
+        description: 'VirtualMachineRunStrategy: Always, RerunOnFailure, Manual, Halted,
+          Once'
+        type: string
+    type: object
+  lifecycle.ScaleReplicaSetRequest:
+    properties:
+      replicas:
+        type: integer
+    required:
+    - replicas
+    type: object
+  lifecycle.SetRolloutStrategyRequest:
+    properties:
+      strategy:
+        type: string
+    required:
+    - strategy
+    type: object
+  lifecycle.SetRunStrategyRequest:
+    properties:
+      strategy:
+        type: string
+    required:
+    - strategy
+    type: object
+  lifecycle.StartupScriptRequest:
+    properties:
+      networkData:
+        type: string
+      userData:
+        type: string
+    type: object
+  network.AddInterfaceRequest:
+    properties:
+      macAddress:
+        type: string
+      model:
+        description: '"virtio"|"e1000"'
+        type: string
+      name:
+        type: string
+      network:
+        description: '"pod" or multus network name'
+        type: string
+      type:
+        description: '"masquerade"|"bridge"|"sriov"|"slirp"'
+        type: string
+    required:
+    - name
+    type: object
+  network.CreateDNSRecordRequest:
+    properties:
+      hostname:
+        type: string
+      ip:
+        type: string
+      vmName:
+        type: string
+    required:
+    - hostname
+    - ip
+    - vmName
+    type: object
+  network.CreateNetworkPolicyRequest:
+    properties:
+      egress:
+        items: {}
+        type: array
+      ingress:
+        items: {}
+        type: array
+      name:
+        type: string
+      podSelector:
+        additionalProperties:
+          type: string
+        type: object
+    required:
+    - name
+    type: object
+  network.CreateServiceRequest:
+    properties:
+      name:
+        type: string
+      ports:
+        items:
+          $ref: '#/definitions/network.ServicePort'
+        type: array
+      type:
+        description: '"ClusterIP"|"NodePort"|"LoadBalancer"'
+        type: string
+      vmName:
+        type: string
+    required:
+    - name
+    - ports
+    - vmName
+    type: object
+  network.DNSRecord:
+    properties:
+      hostname:
+        type: string
+      ip:
+        type: string
+      vmName:
+        type: string
+    type: object
+  network.HotplugInterfaceRequest:
+    properties:
+      macAddress:
+        type: string
+      model:
+        description: '"virtio"|"e1000"'
+        type: string
+      network:
+        description: '"pod" or multus network name'
+        type: string
+      type:
+        description: '"masquerade"|"bridge"|"sriov"|"slirp"'
+        type: string
+    type: object
+  network.ServicePort:
+    properties:
+      name:
+        type: string
+      port:
+        type: integer
+      protocol:
+        description: '"TCP"|"UDP"'
+        type: string
+      targetPort:
+        type: integer
+    type: object
+  network.UpdateInterfaceRequest:
+    properties:
+      macAddress:
+        type: string
+      model:
+        type: string
+    type: object
+  storage.AttachVolumeRequest:
+    properties:
+      bus:
+        description: '"virtio"|"scsi"|"sata"'
+        type: string
+      claimName:
+        type: string
+      name:
+        type: string
+      readOnly:
+        type: boolean
+      serial:
+        type: string
+      type:
+        description: '"dataVolume"|"persistentVolumeClaim"|"containerDisk"'
+        type: string
+    required:
+    - name
+    type: object
+  storage.CloneVMRequest:
+    properties:
+      targetName:
+        type: string
+      targetNamespace:
+        type: string
+    required:
+    - targetName
+    type: object
+  storage.CreateDataSourceRequest:
+    properties:
+      name:
+        type: string
+      namespace:
+        type: string
+      pvcName:
+        type: string
+    required:
+    - name
+    type: object
+  storage.CreateDataVolumeRequest:
+    properties:
+      name:
+        type: string
+      sizeGi:
+        type: integer
+      sourceType:
+        description: 'SourceType: "http"|"registry"|"pvc"|"blank"'
+        type: string
+      sourceUrl:
+        type: string
+      storageClass:
+        type: string
+    required:
+    - name
+    - sizeGi
+    type: object
+  storage.CreateExportRequest:
+    properties:
+      tokenSecretRef:
+        description: |-
+          TokenSecretRef is the name of a pre-existing secret holding the export token.
+          Leave empty to let KubeVirt generate one.
+        type: string
+    type: object
+  storage.CreateSnapshotRequest:
+    properties:
+      name:
+        description: Name is the snapshot object name. Defaults to "<vmname>-snapshot-<ts>"
+          if empty.
+        type: string
+    type: object
+  storage.HotplugVolumeRequest:
+    properties:
+      bus:
+        description: 'Bus is the disk bus: virtio, scsi, or sata (default: virtio).'
+        type: string
+      claimName:
+        description: ClaimName is the PVC or DataVolume name to hotplug.
+        type: string
+      sourceType:
+        description: SourceType selects "dataVolume" or "persistentVolumeClaim" (default).
+        type: string
+    required:
+    - claimName
+    type: object
+  storage.ImportProgressResponse:
+    properties:
+      name:
+        type: string
+      phase:
+        description: 'DataVolumePhase: Pending, PVCBound, ImportScheduled, ImportInProgress,
+          Succeeded, Failed, etc.'
+        type: string
+      progress:
+        description: 'DataVolumeProgress: e.g. "52.00%"'
+        type: string
+    type: object
+  storage.RestoreSnapshotRequest:
+    properties:
+      restoreName:
+        description: RestoreName is the name for the VirtualMachineRestore object.
+          Generated if empty.
+        type: string
+    type: object
+  storage.SetVolumeStrategyRequest:
+    properties:
+      strategy:
+        type: string
+    required:
+    - strategy
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: KubeVirt-backed cloud provider API for managing virtual machines
+  title: Industrial Cloud API
+  version: "1.0"
+paths:
+  /admin/featuregates:
+    get:
+      description: Returns all known KubeVirt feature gates and their enabled state
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/admin.FeatureGateStatus'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List feature gates
+      tags:
+      - admin
+  /admin/featuregates/{gate}:
+    put:
+      consumes:
+      - application/json
+      description: Enables or disables a specific KubeVirt feature gate
+      parameters:
+      - description: Feature gate name
+        in: path
+        name: gate
+        required: true
+        type: string
+      - description: Enable or disable
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/admin.SetFeatureGateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.FeatureGateStatus'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set a feature gate
+      tags:
+      - admin
+  /admin/health:
+    get:
+      description: Returns the health status of all system components
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.HealthResponse'
+      summary: Health check
+      tags:
+      - admin
+  /admin/ksm:
+    get:
+      description: Returns the KSM configuration from the KubeVirt CR
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get KSM configuration
+      tags:
+      - admin
+    put:
+      consumes:
+      - application/json
+      description: Updates the KSM configuration in the KubeVirt CR
+      parameters:
+      - description: KSM configuration
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/admin.UpdateKSMRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Update KSM configuration
+      tags:
+      - admin
+  /admin/migration-policies:
+    get:
+      description: Returns all KubeVirt MigrationPolicy objects
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List migration policies
+      tags:
+      - admin
+    post:
+      consumes:
+      - application/json
+      description: Creates a new KubeVirt MigrationPolicy
+      parameters:
+      - description: Migration policy spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/admin.CreateMigrationPolicyRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a migration policy
+      tags:
+      - admin
+  /admin/migration-policies/{name}:
+    delete:
+      description: Deletes a KubeVirt MigrationPolicy by name
+      parameters:
+      - description: Migration policy name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a migration policy
+      tags:
+      - admin
+  /admin/monitoring/components:
+    get:
+      description: Returns the status of all pods in the kubevirt namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/admin.ComponentStatus'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get component status
+      tags:
+      - admin
+  /admin/monitoring/probes:
+    get:
+      description: Returns the readiness and liveness status based on Kubernetes connectivity
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.ProbeStatus'
+      summary: Get probe status
+      tags:
+      - admin
+  /admin/nodes:
+    get:
+      description: Returns all Kubernetes nodes with their VMI counts
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/admin.NodeInfo'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List nodes
+      tags:
+      - admin
+  /admin/nodes/{name}/maintenance:
+    delete:
+      description: Uncordons a node and removes the unschedulable taint
+      parameters:
+      - description: Node name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.NodeInfo'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Clear node maintenance
+      tags:
+      - admin
+    put:
+      description: Cordons a node and adds the unschedulable taint to put it in maintenance
+        mode
+      parameters:
+      - description: Node name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/admin.NodeInfo'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set node maintenance
+      tags:
+      - admin
+  /admin/nodes/{name}/vms:
+    get:
+      description: Returns all VirtualMachineInstances running on a specific node
+      parameters:
+      - description: Node name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List VMs on a node
+      tags:
+      - admin
+  /catalog/distros:
+    get:
+      description: Returns all Linux distributions available for VM creation
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/distros.Distro'
+            type: array
+      summary: List available distros
+      tags:
+      - catalog
+  /catalog/distros/{name}:
+    get:
+      description: Returns details for a specific Linux distribution
+      parameters:
+      - description: Distro name (e.g. ubuntu, fedora, rocky)
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/distros.Distro'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get a distro
+      tags:
+      - catalog
+  /compute/vms:
+    get:
+      description: Returns all VirtualMachine objects in the configured namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List virtual machines
+      tags:
+      - compute
+    post:
+      consumes:
+      - application/json
+      description: Creates a new VirtualMachine from a distro catalog image
+      parameters:
+      - description: VM spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.CreateVMRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a virtual machine
+      tags:
+      - compute
+  /compute/vms/{name}:
+    delete:
+      description: Deletes a VirtualMachine and its associated resources
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a virtual machine
+      tags:
+      - compute
+    get:
+      description: Returns details of a specific VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get a virtual machine
+      tags:
+      - compute
+    put:
+      consumes:
+      - application/json
+      description: Applies a JSON merge patch to a VirtualMachine spec
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: JSON merge patch
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Update a virtual machine
+      tags:
+      - compute
+  /compute/vms/{name}/cpu:
+    get:
+      description: Returns the CPU configuration of a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get CPU config
+      tags:
+      - compute
+  /compute/vms/{name}/cpu/dedicated:
+    put:
+      consumes:
+      - application/json
+      description: Enables or disables dedicated CPU placement for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Dedicated CPU config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.dedicatedCPURequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set dedicated CPU pinning
+      tags:
+      - compute
+  /compute/vms/{name}/cpu/hotplug:
+    put:
+      consumes:
+      - application/json
+      description: Adds CPU sockets to a running VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Sockets to set
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.hotplugCPURequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Hotplug vCPUs
+      tags:
+      - compute
+  /compute/vms/{name}/cpu/overcommit:
+    put:
+      consumes:
+      - application/json
+      description: Sets the CPU overcommit ratio for a VirtualMachine node
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Overcommit config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.overcommitRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set CPU overcommit ratio
+      tags:
+      - compute
+  /compute/vms/{name}/devices:
+    get:
+      description: Lists host devices and vGPUs assigned to a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List host devices
+      tags:
+      - compute
+    post:
+      consumes:
+      - application/json
+      description: Assigns a host device or mediated device/vGPU to a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Device assignment
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.assignDeviceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Assign a host device
+      tags:
+      - compute
+  /compute/vms/{name}/devices/{device}:
+    delete:
+      description: Removes a host device or vGPU from a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Device tag
+        in: path
+        name: device
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Remove a host device
+      tags:
+      - compute
+  /compute/vms/{name}/hardware:
+    get:
+      description: Returns virtual hardware configuration (TPM, UEFI, firmware, VSOCK)
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get hardware config
+      tags:
+      - compute
+  /compute/vms/{name}/hardware/firmware:
+    put:
+      consumes:
+      - application/json
+      description: Sets firmware bootloader type (BIOS or EFI) for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Firmware config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.firmwareRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set firmware config
+      tags:
+      - compute
+  /compute/vms/{name}/hardware/tpm:
+    put:
+      consumes:
+      - application/json
+      description: Enables or disables persistent TPM for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: TPM config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.tpmRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Configure TPM
+      tags:
+      - compute
+  /compute/vms/{name}/hardware/uefi:
+    put:
+      consumes:
+      - application/json
+      description: Enables UEFI boot with optional Secure Boot for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: UEFI config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.uefiRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Configure UEFI
+      tags:
+      - compute
+  /compute/vms/{name}/hardware/vsock:
+    put:
+      consumes:
+      - application/json
+      description: Enables or disables VSOCK for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: VSOCK config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.vsockRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Configure VSOCK
+      tags:
+      - compute
+  /compute/vms/{name}/memory:
+    get:
+      description: Returns memory configuration of a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get memory config
+      tags:
+      - compute
+  /compute/vms/{name}/memory/dump:
+    post:
+      consumes:
+      - application/json
+      description: Creates a memory dump of a VirtualMachine to a PVC
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Memory dump config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.memoryDumpRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Trigger memory dump
+      tags:
+      - compute
+  /compute/vms/{name}/memory/hotplug:
+    put:
+      consumes:
+      - application/json
+      description: Adds memory to a running VirtualMachine via hotplug
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Memory to add in MB
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.hotplugMemoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Hotplug memory
+      tags:
+      - compute
+  /compute/vms/{name}/memory/hugepages:
+    put:
+      consumes:
+      - application/json
+      description: Sets hugepage size for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Hugepage config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.hugepagesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Configure hugepages
+      tags:
+      - compute
+  /compute/vms/{name}/migration:
+    delete:
+      description: Cancels an in-progress live migration
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Cancel live migration
+      tags:
+      - compute
+    get:
+      description: Returns live migration status for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get migration status
+      tags:
+      - compute
+    post:
+      description: Initiates a live migration for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Start live migration
+      tags:
+      - compute
+  /compute/vms/{name}/migration/policy:
+    put:
+      consumes:
+      - application/json
+      description: Sets migration policy for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Migration policy config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.migrationPolicyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set migration policy
+      tags:
+      - compute
+  /compute/vms/{name}/node:
+    get:
+      description: Returns node selector and affinity configuration for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get node assignment
+      tags:
+      - compute
+    put:
+      consumes:
+      - application/json
+      description: Sets node selector and/or specific node for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Node assignment config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.nodeAssignmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set node assignment
+      tags:
+      - compute
+  /compute/vms/{name}/numa:
+    get:
+      description: Returns NUMA configuration of a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get NUMA topology
+      tags:
+      - compute
+    put:
+      consumes:
+      - application/json
+      description: Configures NUMA topology for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: NUMA config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.numaRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set NUMA topology
+      tags:
+      - compute
+  /compute/vms/{name}/resources:
+    get:
+      description: Returns CPU and memory requests and limits for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get resource requests/limits
+      tags:
+      - compute
+    put:
+      consumes:
+      - application/json
+      description: Sets CPU and memory requests and limits for a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Resource config
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/compute.setResourcesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set resource requests/limits
+      tags:
+      - compute
+  /events/migrations:
+    get:
+      description: SSE stream of live migration state changes
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: OK
+      summary: Stream migration events
+      tags:
+      - events
+  /events/storage:
+    get:
+      description: SSE stream of volume and snapshot events
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: OK
+      summary: Stream storage events
+      tags:
+      - events
+  /events/vms:
+    get:
+      description: SSE stream of all VirtualMachine state changes
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: OK
+      summary: Stream all VM events
+      tags:
+      - events
+  /events/vms/{name}:
+    get:
+      description: SSE stream of state changes for a specific VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: OK
+      summary: Stream VM events
+      tags:
+      - events
+  /lifecycle/instancetypes:
+    get:
+      description: Returns all VirtualMachineInstancetype objects in the configured
+        namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List instance types
+      tags:
+      - lifecycle
+    post:
+      consumes:
+      - application/json
+      description: Creates a new VirtualMachineInstancetype
+      parameters:
+      - description: Instance type spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.CreateInstanceTypeRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create an instance type
+      tags:
+      - lifecycle
+  /lifecycle/instancetypes/{name}:
+    delete:
+      description: Deletes a VirtualMachineInstancetype
+      parameters:
+      - description: Instance type name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete an instance type
+      tags:
+      - lifecycle
+    get:
+      description: Returns a specific VirtualMachineInstancetype
+      parameters:
+      - description: Instance type name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get an instance type
+      tags:
+      - lifecycle
+  /lifecycle/pools:
+    get:
+      description: Returns all VirtualMachinePool objects in the configured namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List VM pools
+      tags:
+      - lifecycle
+    post:
+      consumes:
+      - application/json
+      description: Creates a new VirtualMachinePool
+      parameters:
+      - description: Pool spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.CreatePoolRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a VM pool
+      tags:
+      - lifecycle
+  /lifecycle/pools/{name}:
+    delete:
+      description: Deletes a VirtualMachinePool
+      parameters:
+      - description: Pool name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a VM pool
+      tags:
+      - lifecycle
+    get:
+      description: Returns a specific VirtualMachinePool
+      parameters:
+      - description: Pool name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get a VM pool
+      tags:
+      - lifecycle
+    put:
+      consumes:
+      - application/json
+      description: Replaces a VirtualMachinePool with the provided spec
+      parameters:
+      - description: Pool name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Updated pool spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.CreatePoolRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Update a VM pool
+      tags:
+      - lifecycle
+  /lifecycle/preferences:
+    get:
+      description: Returns all VirtualMachinePreference objects in the configured
+        namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List preferences
+      tags:
+      - lifecycle
+    post:
+      consumes:
+      - application/json
+      description: Creates a new VirtualMachinePreference
+      parameters:
+      - description: Preference spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.CreatePreferenceRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a preference
+      tags:
+      - lifecycle
+  /lifecycle/preferences/{name}:
+    delete:
+      description: Deletes a VirtualMachinePreference
+      parameters:
+      - description: Preference name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a preference
+      tags:
+      - lifecycle
+  /lifecycle/replicasets:
+    get:
+      description: Returns all VirtualMachineInstanceReplicaSet objects in the configured
+        namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List VM replica sets
+      tags:
+      - lifecycle
+    post:
+      consumes:
+      - application/json
+      description: Creates a new VirtualMachineInstanceReplicaSet
+      parameters:
+      - description: ReplicaSet spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.CreateReplicaSetRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a VM replica set
+      tags:
+      - lifecycle
+  /lifecycle/replicasets/{name}:
+    delete:
+      description: Deletes a VirtualMachineInstanceReplicaSet
+      parameters:
+      - description: ReplicaSet name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a VM replica set
+      tags:
+      - lifecycle
+  /lifecycle/replicasets/{name}/scale:
+    put:
+      consumes:
+      - application/json
+      description: Patches spec.replicas on a VirtualMachineInstanceReplicaSet
+      parameters:
+      - description: ReplicaSet name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Desired replica count
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.ScaleReplicaSetRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Scale a VM replica set
+      tags:
+      - lifecycle
+  /lifecycle/templates:
+    get:
+      description: Returns all VirtualMachine objects labelled as templates
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List VM templates
+      tags:
+      - lifecycle
+    post:
+      consumes:
+      - application/json
+      description: Creates a VirtualMachine with the template label set
+      parameters:
+      - description: Template spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.CreateTemplateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a VM template
+      tags:
+      - lifecycle
+  /lifecycle/templates/{name}:
+    delete:
+      description: Deletes a VirtualMachine template
+      parameters:
+      - description: Template name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a VM template
+      tags:
+      - lifecycle
+    get:
+      description: Returns a specific VirtualMachine template
+      parameters:
+      - description: Template name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get a VM template
+      tags:
+      - lifecycle
+  /lifecycle/templates/{name}/instantiate:
+    post:
+      consumes:
+      - application/json
+      description: Creates a new VirtualMachine from a template by deep-copying and
+        renaming it
+      parameters:
+      - description: Template name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: New VM name
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.InstantiateTemplateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Instantiate a VM template
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/console:
+    post:
+      description: Returns a WebSocket URL for serial console access
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/lifecycle.ConsoleAccessResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get console access URL for a VM
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/pause:
+    post:
+      description: Sends a pause request to the VirtualMachineInstance
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Pause a virtual machine instance
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/reset:
+    post:
+      description: Triggers a hard reset by patching the VM template annotations
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Reset a virtual machine
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/restart:
+    post:
+      description: Sends a restart request to the VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Restart a virtual machine
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/resume:
+    post:
+      description: Sends an unpause request to the VirtualMachineInstance
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Resume a paused virtual machine instance
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/rollout:
+    get:
+      description: Returns the current updateVolumesStrategy field of a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/lifecycle.RolloutStrategyResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get the rollout strategy of a virtual machine
+      tags:
+      - lifecycle
+    put:
+      consumes:
+      - application/json
+      description: Patches spec.updateVolumesStrategy on a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Rollout strategy
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.SetRolloutStrategyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set the rollout strategy of a virtual machine
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/ssh:
+    post:
+      consumes:
+      - application/json
+      description: Fetches the SSH key from rqlite and adds it to the VM's cloud-init
+        Secret
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: SSH key ID
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.InjectSSHKeyRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Inject an SSH key into a VM's cloud-init config
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/start:
+    post:
+      description: Sends a start request to the VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Start a virtual machine
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/startup:
+    get:
+      description: Reads userData and networkData from the VM's cloud-init Secret
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/lifecycle.StartupScriptRequest'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get the cloud-init startup script for a VM
+      tags:
+      - lifecycle
+    put:
+      consumes:
+      - application/json
+      description: Creates or updates the VM's cloud-init Secret and patches the VM
+        volume reference
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Cloud-init data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.StartupScriptRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set the cloud-init startup script for a VM
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/stop:
+    post:
+      description: Sends a stop request to the VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Stop a virtual machine
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/strategy:
+    get:
+      description: Returns the current runStrategy field of a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/lifecycle.RunStrategyResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get the run strategy of a virtual machine
+      tags:
+      - lifecycle
+    put:
+      consumes:
+      - application/json
+      description: Patches spec.runStrategy on a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Run strategy
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/lifecycle.SetRunStrategyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set the run strategy of a virtual machine
+      tags:
+      - lifecycle
+  /lifecycle/vms/{name}/vnc:
+    post:
+      description: Returns a WebSocket URL for VNC access
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/lifecycle.ConsoleAccessResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get VNC access URL for a VM
+      tags:
+      - lifecycle
+  /network/dns:
+    get:
+      description: Returns all DNS records stored in the rqlite vm_tags table with
+        key prefix "dns:"
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/network.DNSRecord'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List DNS records
+      tags:
+      - network
+    post:
+      consumes:
+      - application/json
+      description: Stores a DNS record in the rqlite vm_tags table as key=dns:<hostname>,
+        value=ip
+      parameters:
+      - description: DNS record
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/network.CreateDNSRecordRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/network.DNSRecord'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a DNS record
+      tags:
+      - network
+  /network/dns/{record}:
+    delete:
+      description: Removes a DNS record from the rqlite vm_tags table by hostname
+      parameters:
+      - description: 'Hostname (without dns: prefix)'
+        in: path
+        name: record
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a DNS record
+      tags:
+      - network
+  /network/policies:
+    get:
+      description: Returns all NetworkPolicy objects in the configured namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List network policies
+      tags:
+      - network
+    post:
+      consumes:
+      - application/json
+      description: Creates a new NetworkPolicy in the configured namespace
+      parameters:
+      - description: NetworkPolicy spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/network.CreateNetworkPolicyRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a network policy
+      tags:
+      - network
+  /network/policies/{name}:
+    delete:
+      description: Deletes a NetworkPolicy from the configured namespace
+      parameters:
+      - description: NetworkPolicy name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a network policy
+      tags:
+      - network
+  /network/services:
+    get:
+      description: Returns all Kubernetes Services associated with VMs
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List VM services
+      tags:
+      - network
+    post:
+      consumes:
+      - application/json
+      description: Creates a Kubernetes Service to expose a VM on the network
+      parameters:
+      - description: Service definition
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/network.CreateServiceRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a service for a VM
+      tags:
+      - network
+  /network/services/{name}:
+    delete:
+      description: Deletes a Kubernetes Service
+      parameters:
+      - description: Service name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a service
+      tags:
+      - network
+    get:
+      description: Returns a specific Kubernetes Service
+      parameters:
+      - description: Service name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get a service
+      tags:
+      - network
+  /network/vms/{name}/interfaces:
+    get:
+      description: Returns all network interfaces attached to a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List VM network interfaces
+      tags:
+      - network
+    post:
+      consumes:
+      - application/json
+      description: Appends a new network interface and network source to a VirtualMachine
+        spec
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Interface spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/network.AddInterfaceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Add a network interface to a VM
+      tags:
+      - network
+  /network/vms/{name}/interfaces/{iface}:
+    delete:
+      description: Removes a network interface and its network source from a VirtualMachine
+        spec
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Interface name
+        in: path
+        name: iface
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Remove a network interface from a VM
+      tags:
+      - network
+    put:
+      consumes:
+      - application/json
+      description: Updates mutable fields (macAddress, model) of a network interface
+        on a VirtualMachine
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Interface name
+        in: path
+        name: iface
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/network.UpdateInterfaceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Update a network interface on a VM
+      tags:
+      - network
+  /network/vms/{name}/interfaces/{iface}/hotplug:
+    delete:
+      description: Patches the VirtualMachineInstance spec to remove a network interface
+        at runtime.
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Interface name to unplug
+        in: path
+        name: iface
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Unplug a network interface from a running VM
+      tags:
+      - network
+    post:
+      consumes:
+      - application/json
+      description: Patches the VirtualMachineInstance spec to add a network interface
+        at runtime.
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Interface name to hotplug
+        in: path
+        name: iface
+        required: true
+        type: string
+      - description: Interface options
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/network.HotplugInterfaceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Hotplug a network interface into a running VM
+      tags:
+      - network
+  /storage/cdi/datasources:
+    get:
+      description: Returns all DataSource objects in the configured namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List CDI DataSources
+      tags:
+      - storage
+    post:
+      consumes:
+      - application/json
+      description: Creates a DataSource object pointing at an existing PVC
+      parameters:
+      - description: DataSource spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/storage.CreateDataSourceRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a CDI DataSource
+      tags:
+      - storage
+  /storage/cdi/datasources/{name}:
+    delete:
+      description: Deletes a DataSource object by name
+      parameters:
+      - description: DataSource name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a CDI DataSource
+      tags:
+      - storage
+  /storage/cdi/datavolumes:
+    get:
+      description: Returns all DataVolume objects in the configured namespace
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List CDI DataVolumes
+      tags:
+      - storage
+    post:
+      consumes:
+      - application/json
+      description: Creates a DataVolume with the specified source type (http, registry,
+        pvc, or blank)
+      parameters:
+      - description: DataVolume spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/storage.CreateDataVolumeRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a CDI DataVolume
+      tags:
+      - storage
+  /storage/cdi/datavolumes/{name}:
+    delete:
+      description: Deletes a DataVolume object by name
+      parameters:
+      - description: DataVolume name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a CDI DataVolume
+      tags:
+      - storage
+  /storage/cdi/datavolumes/{name}/progress:
+    get:
+      description: Returns the current phase and transfer progress of a DataVolume
+      parameters:
+      - description: DataVolume name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/storage.ImportProgressResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get DataVolume import progress
+      tags:
+      - storage
+  /storage/vms/{name}/clone:
+    post:
+      consumes:
+      - application/json
+      description: Creates a VirtualMachineClone resource to clone the source VM into
+        a new VM
+      parameters:
+      - description: Source VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Clone target
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/storage.CloneVMRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Clone a virtual machine
+      tags:
+      - storage
+  /storage/vms/{name}/export:
+    delete:
+      description: Deletes the VirtualMachineExport resource for the given VM
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a VM export
+      tags:
+      - storage
+    get:
+      description: Returns the VirtualMachineExport resource for the given VM
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Get the VM export object
+      tags:
+      - storage
+    post:
+      consumes:
+      - application/json
+      description: Creates a VirtualMachineExport resource for the given VM
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Export options
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/storage.CreateExportRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a VM export
+      tags:
+      - storage
+  /storage/vms/{name}/snapshots:
+    get:
+      description: Returns all VirtualMachineSnapshot objects whose source is the
+        given VM
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List snapshots for a VM
+      tags:
+      - storage
+    post:
+      consumes:
+      - application/json
+      description: Creates a VirtualMachineSnapshot resource pointing at the given
+        VM
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Snapshot options
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/storage.CreateSnapshotRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Create a snapshot of a VM
+      tags:
+      - storage
+  /storage/vms/{name}/snapshots/{snap}:
+    delete:
+      description: Deletes a VirtualMachineSnapshot resource
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Snapshot name
+        in: path
+        name: snap
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Delete a VM snapshot
+      tags:
+      - storage
+  /storage/vms/{name}/snapshots/{snap}/restore:
+    post:
+      consumes:
+      - application/json
+      description: Creates a VirtualMachineRestore resource targeting the VM from
+        the given snapshot
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Snapshot name
+        in: path
+        name: snap
+        required: true
+        type: string
+      - description: Restore options
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/storage.RestoreSnapshotRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Restore a VM from a snapshot
+      tags:
+      - storage
+  /storage/vms/{name}/volumes:
+    get:
+      description: Returns all volumes defined in the VM spec
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: object
+            type: array
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: List volumes attached to a VM
+      tags:
+      - storage
+    post:
+      consumes:
+      - application/json
+      description: Adds a new volume entry to the VM spec via JSON merge patch
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Volume spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/storage.AttachVolumeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Attach a volume to a VM
+      tags:
+      - storage
+  /storage/vms/{name}/volumes/{vol}:
+    delete:
+      description: Removes a volume entry from the VM spec via JSON merge patch
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Volume name
+        in: path
+        name: vol
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Detach a volume from a VM
+      tags:
+      - storage
+    put:
+      consumes:
+      - application/json
+      description: Replaces a named volume entry in the VM spec via JSON merge patch
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Volume name
+        in: path
+        name: vol
+        required: true
+        type: string
+      - description: Updated volume spec
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/storage.AttachVolumeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Update a volume on a VM
+      tags:
+      - storage
+  /storage/vms/{name}/volumes/{vol}/hotplug:
+    delete:
+      description: Dynamically removes a hotplugged volume from a running VirtualMachineInstance
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Volume name
+        in: path
+        name: vol
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Unplug a hotplugged volume from a running VM
+      tags:
+      - storage
+    post:
+      consumes:
+      - application/json
+      description: Dynamically attaches a PVC or DataVolume to a running VirtualMachineInstance
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Volume name
+        in: path
+        name: vol
+        required: true
+        type: string
+      - description: Hotplug request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/storage.HotplugVolumeRequest'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Hotplug a volume to a running VM
+      tags:
+      - storage
+  /storage/vms/{name}/volumes/strategy:
+    put:
+      consumes:
+      - application/json
+      description: Patches spec.updateVolumesStrategy on the VirtualMachine object
+      parameters:
+      - description: VM name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Strategy
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/storage.SetVolumeStrategyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apierrors.APIError'
+      summary: Set volume update strategy for a VM
+      tags:
+      - storage
+schemes:
+- http
+- https
+swagger: "2.0"

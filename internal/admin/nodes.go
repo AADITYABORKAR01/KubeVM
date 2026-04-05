@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )

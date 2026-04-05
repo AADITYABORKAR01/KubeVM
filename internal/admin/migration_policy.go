@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	migrationsv1 "kubevirt.io/api/migrations/v1alpha1"
@@ -26,7 +26,7 @@ type CreateMigrationPolicyRequest struct {
 // @Description  Returns all KubeVirt MigrationPolicy objects
 // @Tags         admin
 // @Produce      json
-// @Success      200  {object}  migrationsv1.MigrationPolicyList
+// @Success      200  {object}  object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /admin/migration-policies [get]
 func (h *Handler) ListMigrationPolicies(c *gin.Context) {
@@ -48,7 +48,7 @@ func (h *Handler) ListMigrationPolicies(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body  body  CreateMigrationPolicyRequest  true  "Migration policy spec"
-// @Success      201  {object}  migrationsv1.MigrationPolicy
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      409  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

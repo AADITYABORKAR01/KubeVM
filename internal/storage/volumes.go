@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -34,7 +34,7 @@ type SetVolumeStrategyRequest struct {
 // @Tags         storage
 // @Produce      json
 // @Param        name path string true "VM name"
-// @Success      200  {array}   kubevirtv1.Volume
+// @Success      200  {array}   object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/vms/{name}/volumes [get]
@@ -61,7 +61,7 @@ func (h *Handler) ListVolumes(c *gin.Context) {
 // @Produce      json
 // @Param        name path string true "VM name"
 // @Param        body body AttachVolumeRequest true "Volume spec"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -178,7 +178,7 @@ func (h *Handler) AttachVolume(c *gin.Context) {
 // @Produce      json
 // @Param        name path string true "VM name"
 // @Param        vol  path string true "Volume name"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/vms/{name}/volumes/{vol} [delete]
@@ -259,7 +259,7 @@ func (h *Handler) DetachVolume(c *gin.Context) {
 // @Param        name path string true "VM name"
 // @Param        vol  path string true "Volume name"
 // @Param        body body AttachVolumeRequest true "Updated volume spec"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -355,7 +355,7 @@ func (h *Handler) UpdateVolume(c *gin.Context) {
 // @Produce      json
 // @Param        name path string true "VM name"
 // @Param        body body SetVolumeStrategyRequest true "Strategy"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

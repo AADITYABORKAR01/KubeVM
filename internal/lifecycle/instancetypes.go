@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	instancetypev1beta1 "kubevirt.io/api/instancetype/v1beta1"
@@ -29,7 +29,7 @@ type CreatePreferenceRequest struct {
 // @Description  Returns all VirtualMachineInstancetype objects in the configured namespace
 // @Tags         lifecycle
 // @Produce      json
-// @Success      200  {object}  instancetypev1beta1.VirtualMachineInstancetypeList
+// @Success      200  {object}  object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/instancetypes [get]
 func (h *Handler) ListInstanceTypes(c *gin.Context) {
@@ -50,7 +50,7 @@ func (h *Handler) ListInstanceTypes(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreateInstanceTypeRequest true "Instance type spec"
-// @Success      201  {object}  instancetypev1beta1.VirtualMachineInstancetype
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      409  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -100,7 +100,7 @@ func (h *Handler) CreateInstanceType(c *gin.Context) {
 // @Tags         lifecycle
 // @Produce      json
 // @Param        name path string true "Instance type name"
-// @Success      200  {object}  instancetypev1beta1.VirtualMachineInstancetype
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/instancetypes/{name} [get]
@@ -142,7 +142,7 @@ func (h *Handler) DeleteInstanceType(c *gin.Context) {
 // @Description  Returns all VirtualMachinePreference objects in the configured namespace
 // @Tags         lifecycle
 // @Produce      json
-// @Success      200  {object}  instancetypev1beta1.VirtualMachinePreferenceList
+// @Success      200  {object}  object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/preferences [get]
 func (h *Handler) ListPreferences(c *gin.Context) {
@@ -163,7 +163,7 @@ func (h *Handler) ListPreferences(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreatePreferenceRequest true "Preference spec"
-// @Success      201  {object}  instancetypev1beta1.VirtualMachinePreference
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      409  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -32,8 +32,8 @@ type CreateServiceRequest struct {
 // @Description  Returns all Kubernetes Services associated with VMs
 // @Tags         network
 // @Produce      json
-// @Success      200  {array}   corev1.Service
-// @Failure      500  {object}  errors.APIError
+// @Success      200  {array}   object
+// @Failure      500  {object}  apierrors.APIError
 // @Router       /network/services [get]
 func (h *Handler) ListServices(c *gin.Context) {
 	ctx := context.Background()
@@ -53,9 +53,9 @@ func (h *Handler) ListServices(c *gin.Context) {
 // @Tags         network
 // @Produce      json
 // @Param        name path string true "Service name"
-// @Success      200  {object}  corev1.Service
-// @Failure      404  {object}  errors.APIError
-// @Failure      500  {object}  errors.APIError
+// @Success      200  {object}  object
+// @Failure      404  {object}  apierrors.APIError
+// @Failure      500  {object}  apierrors.APIError
 // @Router       /network/services/{name} [get]
 func (h *Handler) GetService(c *gin.Context) {
 	ctx := context.Background()
@@ -75,9 +75,9 @@ func (h *Handler) GetService(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        request body CreateServiceRequest true "Service definition"
-// @Success      201  {object}  corev1.Service
-// @Failure      400  {object}  errors.APIError
-// @Failure      500  {object}  errors.APIError
+// @Success      201  {object}  object
+// @Failure      400  {object}  apierrors.APIError
+// @Failure      500  {object}  apierrors.APIError
 // @Router       /network/services [post]
 func (h *Handler) CreateService(c *gin.Context) {
 	var req CreateServiceRequest
@@ -140,7 +140,7 @@ func (h *Handler) CreateService(c *gin.Context) {
 // @Produce      json
 // @Param        name path string true "Service name"
 // @Success      204
-// @Failure      500  {object}  errors.APIError
+// @Failure      500  {object}  apierrors.APIError
 // @Router       /network/services/{name} [delete]
 func (h *Handler) DeleteService(c *gin.Context) {
 	ctx := context.Background()

@@ -2,11 +2,12 @@ package compute
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -20,9 +21,10 @@ type setResourcesRequest struct {
 }
 
 type nodeAssignmentRequest struct {
-	NodeName     string            `json:"nodeName"`
-	NodeSelector map[string]string `json:"nodeSelector"`
-	Affinity     *corev1.Affinity  `json:"affinity"`
+	NodeName     string                 `json:"nodeName"`
+	NodeSelector map[string]string      `json:"nodeSelector"`
+	// Affinity accepts a raw Kubernetes Affinity object (NodeAffinity, PodAffinity, PodAntiAffinity).
+	Affinity     map[string]interface{} `json:"affinity"`
 }
 
 // GetResources godoc
@@ -195,7 +197,17 @@ func (h *Handler) SetNodeAssignment(c *gin.Context) {
 		vm.Spec.Template.Spec.NodeSelector = selector
 	}
 	if req.Affinity != nil {
-		vm.Spec.Template.Spec.Affinity = req.Affinity
+		raw, err := json.Marshal(req.Affinity)
+		if err != nil {
+			apierrors.BadRequest(c, "invalid affinity: "+err.Error())
+			return
+		}
+		var affinity corev1.Affinity
+		if err := json.Unmarshal(raw, &affinity); err != nil {
+			apierrors.BadRequest(c, "invalid affinity shape: "+err.Error())
+			return
+		}
+		vm.Spec.Template.Spec.Affinity = &affinity
 	}
 	// VirtualMachineInterface.Update does not accept UpdateOptions
 	updated, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Update(ctx, vm)

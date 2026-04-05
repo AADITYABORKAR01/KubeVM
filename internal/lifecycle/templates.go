@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -34,7 +34,7 @@ type InstantiateTemplateRequest struct {
 // @Description  Returns all VirtualMachine objects labelled as templates
 // @Tags         lifecycle
 // @Produce      json
-// @Success      200  {object}  kubevirtv1.VirtualMachineList
+// @Success      200  {object}  object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/templates [get]
 func (h *Handler) ListTemplates(c *gin.Context) {
@@ -57,7 +57,7 @@ func (h *Handler) ListTemplates(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreateTemplateRequest true "Template spec"
-// @Success      201  {object}  kubevirtv1.VirtualMachine
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      409  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -145,7 +145,7 @@ func (h *Handler) CreateTemplate(c *gin.Context) {
 // @Tags         lifecycle
 // @Produce      json
 // @Param        name path string true "Template name"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/templates/{name} [get]
@@ -190,7 +190,7 @@ func (h *Handler) DeleteTemplate(c *gin.Context) {
 // @Produce      json
 // @Param        name path string                   true "Template name"
 // @Param        body body  InstantiateTemplateRequest true "New VM name"
-// @Success      201  {object}  kubevirtv1.VirtualMachine
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

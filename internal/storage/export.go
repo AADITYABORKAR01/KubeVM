@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	exportv1alpha1 "kubevirt.io/api/export/v1alpha1"
@@ -26,7 +26,7 @@ type CreateExportRequest struct {
 // @Produce      json
 // @Param        name path string true "VM name"
 // @Param        body body CreateExportRequest false "Export options"
-// @Success      201  {object}  exportv1alpha1.VirtualMachineExport
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/vms/{name}/export [post]
@@ -70,7 +70,7 @@ func (h *Handler) CreateExport(c *gin.Context) {
 // @Tags         storage
 // @Produce      json
 // @Param        name path string true "VM name"
-// @Success      200  {object}  exportv1alpha1.VirtualMachineExport
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/vms/{name}/export [get]

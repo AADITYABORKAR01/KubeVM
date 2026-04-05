@@ -9,7 +9,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/mayankgongal/industrial-project/internal/db"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 )
 
 type sshKeyResponse struct {

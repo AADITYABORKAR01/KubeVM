@@ -4,14 +4,15 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kubevirtv1 "kubevirt.io/api/core/v1"
 )
 
 // UpdateKSMRequest is the request body for updating KSM configuration.
 type UpdateKSMRequest struct {
-	NodeLabelSelector *metav1.LabelSelector `json:"nodeLabelSelector"`
+	// NodeLabelSelector filters nodes eligible for KSM (matchLabels map).
+	NodeLabelSelector map[string]string `json:"nodeLabelSelector"`
 }
 
 // GetKSMConfig godoc
@@ -19,7 +20,7 @@ type UpdateKSMRequest struct {
 // @Description  Returns the KSM configuration from the KubeVirt CR
 // @Tags         admin
 // @Produce      json
-// @Success      200  {object}  kubevirtv1.KSMConfiguration
+// @Success      200  {object}  object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /admin/ksm [get]
 func (h *Handler) GetKSMConfig(c *gin.Context) {
@@ -39,7 +40,7 @@ func (h *Handler) GetKSMConfig(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body  body  UpdateKSMRequest  true  "KSM configuration"
-// @Success      200  {object}  kubevirtv1.KSMConfiguration
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /admin/ksm [put]
@@ -57,7 +58,9 @@ func (h *Handler) UpdateKSMConfig(c *gin.Context) {
 	}
 
 	kv.Spec.Configuration.KSMConfiguration = &kubevirtv1.KSMConfiguration{
-		NodeLabelSelector: req.NodeLabelSelector,
+		NodeLabelSelector: &metav1.LabelSelector{
+			MatchLabels: req.NodeLabelSelector,
+		},
 	}
 
 	updated, err := h.clients.KubeVirt.KubeVirt("kubevirt").Update(kv)

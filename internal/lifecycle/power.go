@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	gorqlite "github.com/rqlite/gorqlite"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -128,7 +128,7 @@ func (h *Handler) ResumeVM(c *gin.Context) {
 // @Tags         lifecycle
 // @Produce      json
 // @Param        name path string true "VM name"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/vms/{name}/reset [post]

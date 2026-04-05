@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	kubevirtv1 "kubevirt.io/api/core/v1"
@@ -29,7 +29,7 @@ type ScaleReplicaSetRequest struct {
 // @Description  Returns all VirtualMachineInstanceReplicaSet objects in the configured namespace
 // @Tags         lifecycle
 // @Produce      json
-// @Success      200  {object}  kubevirtv1.VirtualMachineInstanceReplicaSetList
+// @Success      200  {object}  object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/replicasets [get]
 func (h *Handler) ListReplicaSets(c *gin.Context) {
@@ -55,7 +55,7 @@ func (h *Handler) ListReplicaSets(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreateReplicaSetRequest true "ReplicaSet spec"
-// @Success      201  {object}  kubevirtv1.VirtualMachineInstanceReplicaSet
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      409  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -113,7 +113,7 @@ func (h *Handler) CreateReplicaSet(c *gin.Context) {
 // @Produce      json
 // @Param        name path string               true "ReplicaSet name"
 // @Param        body body  ScaleReplicaSetRequest true "Desired replica count"
-// @Success      200  {object}  kubevirtv1.VirtualMachineInstanceReplicaSet
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

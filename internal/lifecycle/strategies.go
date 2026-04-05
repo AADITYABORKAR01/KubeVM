@@ -6,15 +6,14 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	kubevirtv1 "kubevirt.io/api/core/v1"
 )
 
 // RunStrategyResponse is the response for GetRunStrategy.
 type RunStrategyResponse struct {
-	Strategy kubevirtv1.VirtualMachineRunStrategy `json:"strategy"`
+	Strategy string `json:"strategy"` // VirtualMachineRunStrategy: Always, RerunOnFailure, Manual, Halted, Once
 }
 
 // SetRunStrategyRequest is the request body for SetRunStrategy.
@@ -71,7 +70,7 @@ func (h *Handler) GetRunStrategy(c *gin.Context) {
 		apierrors.InternalError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, RunStrategyResponse{Strategy: strategy})
+	c.JSON(http.StatusOK, RunStrategyResponse{Strategy: string(strategy)})
 }
 
 // SetRunStrategy godoc
@@ -82,7 +81,7 @@ func (h *Handler) GetRunStrategy(c *gin.Context) {
 // @Produce      json
 // @Param        name path string              true "VM name"
 // @Param        body body  SetRunStrategyRequest true "Run strategy"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -161,7 +160,7 @@ func (h *Handler) GetRolloutStrategy(c *gin.Context) {
 // @Produce      json
 // @Param        name path string                 true "VM name"
 // @Param        body body  SetRolloutStrategyRequest true "Rollout strategy"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

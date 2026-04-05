@@ -5,8 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
-	corev1 "k8s.io/api/core/v1"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -21,8 +20,8 @@ type HealthResponse struct {
 
 // ComponentStatus describes a single Kubernetes pod component.
 type ComponentStatus struct {
-	Name  string      `json:"name"`
-	Phase corev1.PodPhase `json:"phase"`
+	Name  string `json:"name"`
+	Phase string `json:"phase"` // PodPhase: Pending, Running, Succeeded, Failed, Unknown
 }
 
 // ProbeStatus describes the readiness and liveness status.
@@ -96,7 +95,7 @@ func (h *Handler) GetComponentStatus(c *gin.Context) {
 	for _, pod := range pods.Items {
 		components = append(components, ComponentStatus{
 			Name:  pod.Name,
-			Phase: pod.Status.Phase,
+			Phase: string(pod.Status.Phase),
 		})
 	}
 

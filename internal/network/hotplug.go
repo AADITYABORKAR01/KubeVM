@@ -17,7 +17,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	kubevirtv1 "kubevirt.io/api/core/v1"
@@ -44,7 +44,7 @@ type HotplugInterfaceRequest struct {
 // @Param        name  path string true "VM name"
 // @Param        iface path string true "Interface name to hotplug"
 // @Param        body  body HotplugInterfaceRequest false "Interface options"
-// @Success      200  {object}  kubevirtv1.VirtualMachineInstance
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -135,7 +135,7 @@ func (h *Handler) HotplugInterface(c *gin.Context) {
 // @Produce      json
 // @Param        name  path string true "VM name"
 // @Param        iface path string true "Interface name to unplug"
-// @Success      200  {object}  kubevirtv1.VirtualMachineInstance
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /network/vms/{name}/interfaces/{iface}/hotplug [delete]

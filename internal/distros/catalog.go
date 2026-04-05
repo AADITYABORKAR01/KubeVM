@@ -137,7 +137,7 @@ func (h *Handler) ListDistros(c *gin.Context) {
 // @Produce      json
 // @Param        name path string true "Distro name (e.g. ubuntu, fedora, rocky)"
 // @Success      200  {object}  distros.Distro
-// @Failure      404  {object}  errors.APIError
+// @Failure      404  {object}  apierrors.APIError
 // @Router       /catalog/distros/{name} [get]
 func (h *Handler) GetDistro(c *gin.Context) {
 	name := c.Param("name")

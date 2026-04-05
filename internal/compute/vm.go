@@ -8,7 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/mayankgongal/industrial-project/internal/distros"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	gorqlite "github.com/rqlite/gorqlite"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -36,7 +36,7 @@ type CreateVMRequest struct {
 // @Description  Returns all VirtualMachine objects in the configured namespace
 // @Tags         compute
 // @Produce      json
-// @Success      200  {array}   kubevirtv1.VirtualMachine
+// @Success      200  {array}   object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /compute/vms [get]
 func (h *Handler) ListVMs(c *gin.Context) {
@@ -56,7 +56,7 @@ func (h *Handler) ListVMs(c *gin.Context) {
 // @Tags         compute
 // @Produce      json
 // @Param        name path string true "VM name"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /compute/vms/{name} [get]
@@ -79,7 +79,7 @@ func (h *Handler) GetVM(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreateVMRequest true "VM spec"
-// @Success      201  {object}  kubevirtv1.VirtualMachine
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      409  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -212,7 +212,7 @@ func (h *Handler) CreateVM(c *gin.Context) {
 // @Produce      json
 // @Param        name path string true "VM name"
 // @Param        body body object true "JSON merge patch"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -32,9 +32,9 @@ type CreateDataSourceRequest struct {
 
 // ImportProgressResponse is the response body for DataVolume import progress.
 type ImportProgressResponse struct {
-	Name     string                   `json:"name"`
-	Phase    cdiv1beta1.DataVolumePhase    `json:"phase"`
-	Progress cdiv1beta1.DataVolumeProgress `json:"progress"`
+	Name     string `json:"name"`
+	Phase    string `json:"phase"`    // DataVolumePhase: Pending, PVCBound, ImportScheduled, ImportInProgress, Succeeded, Failed, etc.
+	Progress string `json:"progress"` // DataVolumeProgress: e.g. "52.00%"
 }
 
 // ListDataSources godoc
@@ -42,7 +42,7 @@ type ImportProgressResponse struct {
 // @Description  Returns all DataSource objects in the configured namespace
 // @Tags         storage
 // @Produce      json
-// @Success      200  {array}   cdiv1beta1.DataSource
+// @Success      200  {array}   object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/cdi/datasources [get]
 func (h *Handler) ListDataSources(c *gin.Context) {
@@ -62,7 +62,7 @@ func (h *Handler) ListDataSources(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreateDataSourceRequest true "DataSource spec"
-// @Success      201  {object}  cdiv1beta1.DataSource
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/cdi/datasources [post]
@@ -128,7 +128,7 @@ func (h *Handler) DeleteDataSource(c *gin.Context) {
 // @Description  Returns all DataVolume objects in the configured namespace
 // @Tags         storage
 // @Produce      json
-// @Success      200  {array}   cdiv1beta1.DataVolume
+// @Success      200  {array}   object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/cdi/datavolumes [get]
 func (h *Handler) ListDataVolumes(c *gin.Context) {
@@ -148,7 +148,7 @@ func (h *Handler) ListDataVolumes(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreateDataVolumeRequest true "DataVolume spec"
-// @Success      201  {object}  cdiv1beta1.DataVolume
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/cdi/datavolumes [post]
@@ -260,8 +260,8 @@ func (h *Handler) GetImportProgress(c *gin.Context) {
 	}
 	resp := ImportProgressResponse{
 		Name:     dv.Name,
-		Phase:    dv.Status.Phase,
-		Progress: dv.Status.Progress,
+		Phase:    string(dv.Status.Phase),
+		Progress: string(dv.Status.Progress),
 	}
 	c.JSON(http.StatusOK, resp)
 }

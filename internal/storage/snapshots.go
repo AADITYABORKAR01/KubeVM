@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	snapshotv1alpha1 "kubevirt.io/api/snapshot/v1alpha1"
@@ -31,7 +31,7 @@ type RestoreSnapshotRequest struct {
 // @Tags         storage
 // @Produce      json
 // @Param        name path string true "VM name"
-// @Success      200  {array}   snapshotv1alpha1.VirtualMachineSnapshot
+// @Success      200  {array}   object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/vms/{name}/snapshots [get]
 func (h *Handler) ListSnapshots(c *gin.Context) {
@@ -60,7 +60,7 @@ func (h *Handler) ListSnapshots(c *gin.Context) {
 // @Produce      json
 // @Param        name path string true "VM name"
 // @Param        body body CreateSnapshotRequest false "Snapshot options"
-// @Success      201  {object}  snapshotv1alpha1.VirtualMachineSnapshot
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/vms/{name}/snapshots [post]
@@ -131,7 +131,7 @@ func (h *Handler) DeleteSnapshot(c *gin.Context) {
 // @Param        name path string true "VM name"
 // @Param        snap path string true "Snapshot name"
 // @Param        body body RestoreSnapshotRequest false "Restore options"
-// @Success      201  {object}  snapshotv1alpha1.VirtualMachineRestore
+// @Success      201  {object}  object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/vms/{name}/snapshots/{snap}/restore [post]
 func (h *Handler) RestoreSnapshot(c *gin.Context) {

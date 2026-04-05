@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	networkingv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -23,7 +23,7 @@ type CreateNetworkPolicyRequest struct {
 // @Description  Returns all NetworkPolicy objects in the configured namespace
 // @Tags         network
 // @Produce      json
-// @Success      200  {array}   networkingv1.NetworkPolicy
+// @Success      200  {array}   object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /network/policies [get]
 func (h *Handler) ListNetworkPolicies(c *gin.Context) {
@@ -43,7 +43,7 @@ func (h *Handler) ListNetworkPolicies(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreateNetworkPolicyRequest true "NetworkPolicy spec"
-// @Success      201  {object}  networkingv1.NetworkPolicy
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      409  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

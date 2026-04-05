@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kubevirtv1 "kubevirt.io/api/core/v1"
 	poolv1 "kubevirt.io/api/pool/v1alpha1"
@@ -22,7 +22,7 @@ type CreatePoolRequest struct {
 // @Description  Returns all VirtualMachinePool objects in the configured namespace
 // @Tags         lifecycle
 // @Produce      json
-// @Success      200  {object}  poolv1.VirtualMachinePoolList
+// @Success      200  {object}  object
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/pools [get]
 func (h *Handler) ListPools(c *gin.Context) {
@@ -43,7 +43,7 @@ func (h *Handler) ListPools(c *gin.Context) {
 // @Accept       json
 // @Produce      json
 // @Param        body body CreatePoolRequest true "Pool spec"
-// @Success      201  {object}  poolv1.VirtualMachinePool
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      409  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -111,7 +111,7 @@ func (h *Handler) CreatePool(c *gin.Context) {
 // @Tags         lifecycle
 // @Produce      json
 // @Param        name path string true "Pool name"
-// @Success      200  {object}  poolv1.VirtualMachinePool
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /lifecycle/pools/{name} [get]
@@ -135,7 +135,7 @@ func (h *Handler) GetPool(c *gin.Context) {
 // @Produce      json
 // @Param        name path string          true "Pool name"
 // @Param        body body CreatePoolRequest true "Updated pool spec"
-// @Success      200  {object}  poolv1.VirtualMachinePool
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	kubevirtv1 "kubevirt.io/api/core/v1"
@@ -33,7 +33,7 @@ type UpdateInterfaceRequest struct {
 // @Tags         network
 // @Produce      json
 // @Param        name path string true "VM name"
-// @Success      200  {array}   kubevirtv1.Interface
+// @Success      200  {array}   object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /network/vms/{name}/interfaces [get]
@@ -63,7 +63,7 @@ func (h *Handler) ListInterfaces(c *gin.Context) {
 // @Produce      json
 // @Param        name path string true "VM name"
 // @Param        body body AddInterfaceRequest true "Interface spec"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
@@ -156,7 +156,7 @@ func (h *Handler) AddInterface(c *gin.Context) {
 // @Produce      json
 // @Param        name  path string true "VM name"
 // @Param        iface path string true "Interface name"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /network/vms/{name}/interfaces/{iface} [delete]
@@ -229,7 +229,7 @@ func (h *Handler) RemoveInterface(c *gin.Context) {
 // @Param        name  path string true "VM name"
 // @Param        iface path string true "Interface name"
 // @Param        body  body UpdateInterfaceRequest true "Fields to update"
-// @Success      200  {object}  kubevirtv1.VirtualMachine
+// @Success      200  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      404  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError

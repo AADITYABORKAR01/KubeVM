@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
+	"github.com/mayankgongal/industrial-project/internal/errors"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	clonev1alpha1 "kubevirt.io/api/clone/v1alpha1"
@@ -25,7 +25,7 @@ type CloneVMRequest struct {
 // @Produce      json
 // @Param        name path string true "Source VM name"
 // @Param        body body CloneVMRequest true "Clone target"
-// @Success      201  {object}  clonev1alpha1.VirtualMachineClone
+// @Success      201  {object}  object
 // @Failure      400  {object}  apierrors.APIError
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /storage/vms/{name}/clone [post]
