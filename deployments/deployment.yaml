@@ -1,0 +1,96 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: industrial-backend
+  namespace: default
+  labels:
+    app: industrial-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: industrial-backend
+  template:
+    metadata:
+      labels:
+        app: industrial-backend
+    spec:
+      serviceAccountName: industrial-backend
+      containers:
+        - name: backend
+          image: industrial-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: K8S_IN_CLUSTER
+              value: "true"
+            - name: K8S_NAMESPACE
+              value: "default"
+            - name: RQLITE_ADDR
+              value: "http://localhost:4001"
+            - name: GIN_MODE
+              value: "release"
+            - name: LOG_LEVEL
+              value: "info"
+          readinessProbe:
+            httpGet:
+              path: /api/v1/admin/health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/v1/admin/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+        - name: rqlite
+          image: rqlite/rqlite:8.21.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 4001
+              protocol: TCP
+            - name: raft
+              containerPort: 4002
+              protocol: TCP
+          args:
+            - "-node-id"
+            - "1"
+            - "-http-addr"
+            - "0.0.0.0:4001"
+            - "-raft-addr"
+            - "0.0.0.0:4002"
+            - "-http-adv-addr"
+            - "$(POD_IP):4001"
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          volumeMounts:
+            - name: rqlite-data
+              mountPath: /rqlite/file
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+      volumes:
+        - name: rqlite-data
+          emptyDir: {}
