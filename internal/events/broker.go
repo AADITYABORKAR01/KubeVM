@@ -40,21 +40,26 @@ func (b *Broker) Unsubscribe(vmName string, ch chan Event) {
 	defer b.mu.Unlock()
 
 	subs := b.subscribers[vmName]
-	for i, s := range subs {
-		if s == ch {
-			b.subscribers[vmName] = append(subs[:i], subs[i+1:]...)
-			close(ch)
-			break
+	newSubs := make([]chan Event, 0, len(subs))
+	for _, s := range subs {
+		if s != ch {
+			newSubs = append(newSubs, s)
 		}
 	}
+	b.subscribers[vmName] = newSubs
+	close(ch)
 }
 
 // Publish sends an event to all subscribers of vmName and all "*" subscribers.
 func (b *Broker) Publish(event Event) {
 	b.mu.RLock()
-	defer b.mu.RUnlock()
+	named := b.subscribers[event.VMName]
+	all := b.subscribers["*"]
+	targets := make([]chan Event, 0, len(named)+len(all))
+	targets = append(targets, named...)
+	targets = append(targets, all...)
+	b.mu.RUnlock()
 
-	targets := append(b.subscribers[event.VMName], b.subscribers["*"]...)
 	for _, ch := range targets {
 		select {
 		case ch <- event:
