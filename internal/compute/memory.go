@@ -2,6 +2,7 @@ package compute
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -63,14 +64,36 @@ func (h *Handler) HotplugMemory(c *gin.Context) {
 		apierrors.BadRequest(c, err.Error())
 		return
 	}
-	qty := resource.NewQuantity(req.AddMemoryMB*1024*1024, resource.BinarySI)
+
+	ctx := context.Background()
+	opts := &metav1.GetOptions{}
+	vm, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Get(ctx, c.Param("name"), opts)
+	if err != nil {
+		apierrors.K8sError(c, err)
+		return
+	}
+
+	if vm.Spec.Template == nil {
+		apierrors.InternalError(c, fmt.Errorf("VM has no template spec"))
+		return
+	}
+
+	var currentBytes int64
+	if vm.Spec.Template.Spec.Domain.Memory != nil && vm.Spec.Template.Spec.Domain.Memory.Guest != nil {
+		currentBytes = vm.Spec.Template.Spec.Domain.Memory.Guest.Value()
+	}
+
+	addBytes := req.AddMemoryMB * 1024 * 1024
+	newTotal := resource.NewQuantity(currentBytes+addBytes, resource.BinarySI)
+
 	patch := map[string]interface{}{
 		"spec": map[string]interface{}{
 			"template": map[string]interface{}{
 				"spec": map[string]interface{}{
 					"domain": map[string]interface{}{
 						"memory": map[string]interface{}{
-							"maxGuest": qty.String(),
+							"guest":    newTotal.String(),
+							"maxGuest": newTotal.String(),
 						},
 					},
 				},

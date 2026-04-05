@@ -42,6 +42,10 @@ func (h *Handler) GetResources(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
+	if vm.Spec.Template == nil {
+		c.JSON(http.StatusOK, gin.H{"resources": nil})
+		return
+	}
 	c.JSON(http.StatusOK, vm.Spec.Template.Spec.Domain.Resources)
 }
 
@@ -140,6 +144,10 @@ func (h *Handler) GetNodeAssignment(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
+	if vm.Spec.Template == nil {
+		c.JSON(http.StatusOK, gin.H{"nodeSelector": nil, "affinity": nil, "nodeName": ""})
+		return
+	}
 	nodeName := ""
 	if vm.Spec.Template.Spec.NodeSelector != nil {
 		nodeName = vm.Spec.Template.Spec.NodeSelector["kubernetes.io/hostname"]
@@ -176,14 +184,15 @@ func (h *Handler) SetNodeAssignment(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
-	if req.NodeName != "" {
-		if vm.Spec.Template.Spec.NodeSelector == nil {
-			vm.Spec.Template.Spec.NodeSelector = make(map[string]string)
+	if req.NodeName != "" || req.NodeSelector != nil {
+		selector := make(map[string]string)
+		for k, v := range req.NodeSelector {
+			selector[k] = v
 		}
-		vm.Spec.Template.Spec.NodeSelector["kubernetes.io/hostname"] = req.NodeName
-	}
-	if len(req.NodeSelector) > 0 {
-		vm.Spec.Template.Spec.NodeSelector = req.NodeSelector
+		if req.NodeName != "" {
+			selector["kubernetes.io/hostname"] = req.NodeName
+		}
+		vm.Spec.Template.Spec.NodeSelector = selector
 	}
 	if req.Affinity != nil {
 		vm.Spec.Template.Spec.Affinity = req.Affinity

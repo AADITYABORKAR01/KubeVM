@@ -1,9 +1,11 @@
 package compute
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kubevirtv1 "kubevirt.io/api/core/v1"
@@ -49,9 +51,10 @@ func (h *Handler) GetMigrationStatus(c *gin.Context) {
 // @Router       /compute/vms/{name}/migration [post]
 func (h *Handler) StartMigration(c *gin.Context) {
 	name := c.Param("name")
+	migrationName := fmt.Sprintf("%s-migration-%s", name, uuid.New().String()[:8])
 	migration := &kubevirtv1.VirtualMachineInstanceMigration{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      name + "-migration",
+			Name:      migrationName,
 			Namespace: h.clients.Namespace,
 		},
 		Spec: kubevirtv1.VirtualMachineInstanceMigrationSpec{
@@ -109,11 +112,22 @@ func (h *Handler) SetMigrationPolicy(c *gin.Context) {
 		apierrors.BadRequest(c, err.Error())
 		return
 	}
+	annotations := map[string]interface{}{}
+	if req.BandwidthPerMigration != "" {
+		annotations["kubevirt.io/migrationBandwidth"] = req.BandwidthPerMigration
+	}
+	if req.CompletionTimeoutPerGiB > 0 {
+		annotations["kubevirt.io/migrationCompletionTimeout"] = fmt.Sprintf("%d", req.CompletionTimeoutPerGiB)
+	}
+	if req.AllowAutoConverge {
+		annotations["kubevirt.io/migrationAllowAutoConverge"] = "true"
+	}
+	if req.AllowPostCopy {
+		annotations["kubevirt.io/migrationAllowPostCopy"] = "true"
+	}
 	patch := map[string]interface{}{
 		"metadata": map[string]interface{}{
-			"annotations": map[string]interface{}{
-				"kubevirt.io/migrationpolicy-bandwidth": req.BandwidthPerMigration,
-			},
+			"annotations": annotations,
 		},
 	}
 	h.applyVMPatch(c, patch)

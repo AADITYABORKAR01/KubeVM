@@ -3,6 +3,7 @@ package compute
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -39,6 +40,10 @@ func (h *Handler) GetCPUConfig(c *gin.Context) {
 	vm, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Get(ctx, c.Param("name"), opts)
 	if err != nil {
 		apierrors.K8sError(c, err)
+		return
+	}
+	if vm.Spec.Template == nil {
+		c.JSON(http.StatusOK, gin.H{"cpu": nil})
 		return
 	}
 	c.JSON(http.StatusOK, vm.Spec.Template.Spec.Domain.CPU)
@@ -132,9 +137,16 @@ func (h *Handler) SetCPUOvercommit(c *gin.Context) {
 			"template": map[string]interface{}{
 				"spec": map[string]interface{}{
 					"domain": map[string]interface{}{
-						"cpu": map[string]interface{}{"overcommitGuestOverhead": req.CPUOvercommitRatio > 0},
+						"cpu": map[string]interface{}{
+							"overcommitGuestOverhead": req.CPUOvercommitRatio > 0,
+						},
 					},
 				},
+			},
+		},
+		"metadata": map[string]interface{}{
+			"annotations": map[string]interface{}{
+				"kubevirt.io/cpuOvercommitRatio": fmt.Sprintf("%g", req.CPUOvercommitRatio),
 			},
 		},
 	}

@@ -104,11 +104,17 @@ func (h *Handler) CreateVM(c *gin.Context) {
 
 	version := distros.GetLatestVersion(d)
 	if req.Version != "" {
+		found := false
 		for i := range d.Versions {
 			if d.Versions[i].Tag == req.Version {
 				version = &d.Versions[i]
+				found = true
 				break
 			}
+		}
+		if !found {
+			apierrors.BadRequest(c, "version '"+req.Version+"' not found for distro '"+req.Distro+"'")
+			return
 		}
 	}
 	if version == nil {
