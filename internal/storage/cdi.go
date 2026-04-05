@@ -178,7 +178,15 @@ func (h *Handler) CreateDataVolume(c *gin.Context) {
 		dvSource.Blank = &cdiv1beta1.DataVolumeBlankImage{}
 	}
 
-	storageSize := resource.MustParse(fmt.Sprintf("%dGi", req.SizeGi))
+	if req.SizeGi <= 0 {
+		apierrors.BadRequest(c, "sizeGi must be greater than 0")
+		return
+	}
+	storageSize, err := resource.ParseQuantity(fmt.Sprintf("%dGi", req.SizeGi))
+	if err != nil {
+		apierrors.BadRequest(c, "invalid storage size: "+err.Error())
+		return
+	}
 	storageSpec := &cdiv1beta1.StorageSpec{
 		AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce},
 		Resources: corev1.ResourceRequirements{

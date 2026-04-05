@@ -2,7 +2,9 @@ package storage
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	apierrors "github.com/mayankgongal/industrial-project/internal/errors"
@@ -72,7 +74,7 @@ func (h *Handler) CreateSnapshot(c *gin.Context) {
 
 	snapName := req.Name
 	if snapName == "" {
-		snapName = vmName + "-snap"
+		snapName = fmt.Sprintf("%s-snap-%d", vmName, time.Now().Unix())
 	}
 
 	snap := &snapshotv1alpha1.VirtualMachineSnapshot{
@@ -142,7 +144,7 @@ func (h *Handler) RestoreSnapshot(c *gin.Context) {
 
 	restoreName := req.RestoreName
 	if restoreName == "" {
-		restoreName = vmName + "-restore"
+		restoreName = fmt.Sprintf("%s-restore-%d", vmName, time.Now().Unix())
 	}
 
 	restore := &snapshotv1alpha1.VirtualMachineRestore{

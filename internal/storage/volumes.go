@@ -198,11 +198,18 @@ func (h *Handler) DetachVolume(c *gin.Context) {
 	}
 
 	// Filter out the volume
+	found := false
 	filteredVolumes := make([]kubevirtv1.Volume, 0, len(vm.Spec.Template.Spec.Volumes))
-	for _, v := range vm.Spec.Template.Spec.Volumes {
-		if v.Name != volName {
-			filteredVolumes = append(filteredVolumes, v)
+	for _, vol := range vm.Spec.Template.Spec.Volumes {
+		if vol.Name == volName {
+			found = true
+			continue // skip = detach
 		}
+		filteredVolumes = append(filteredVolumes, vol)
+	}
+	if !found {
+		apierrors.NotFound(c, "volume", volName)
+		return
 	}
 
 	// Filter out the disk

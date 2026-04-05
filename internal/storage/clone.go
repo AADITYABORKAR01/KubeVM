@@ -49,7 +49,7 @@ func (h *Handler) CloneVM(c *gin.Context) {
 	vmClone := &clonev1alpha1.VirtualMachineClone{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      cloneName,
-			Namespace: h.clients.Namespace,
+			Namespace: targetNS,
 		},
 		Spec: clonev1alpha1.VirtualMachineCloneSpec{
 			Source: &corev1.TypedLocalObjectReference{
@@ -65,7 +65,7 @@ func (h *Handler) CloneVM(c *gin.Context) {
 		},
 	}
 
-	created, err := h.clients.KubeVirt.VirtualMachineClone(h.clients.Namespace).Create(ctx, vmClone, metav1.CreateOptions{})
+	created, err := h.clients.KubeVirt.VirtualMachineClone(targetNS).Create(ctx, vmClone, metav1.CreateOptions{})
 	if err != nil {
 		apierrors.K8sError(c, err)
 		return
