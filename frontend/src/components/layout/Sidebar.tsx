@@ -1,4 +1,4 @@
-import { NavLink } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import {
   LayoutDashboard,
   Server,
@@ -9,7 +9,6 @@ import {
   Key,
   FileText,
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
 
 const navItems = [
   { to: '/',          icon: LayoutDashboard, label: 'Dashboard' },
@@ -34,22 +33,17 @@ export function Sidebar() {
       {/* Nav */}
       <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
         {navItems.map(({ to, icon: Icon, label }) => (
-          <NavLink
+          <Link
             key={to}
             to={to}
             activeOptions={{ exact: to === '/' }}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
-                isActive
-                  ? 'bg-neutral-800 text-white'
-                  : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/60'
-              )
-            }
+            className="flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors"
+            activeProps={{ className: 'bg-neutral-800 text-white' }}
+            inactiveProps={{ className: 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/60' }}
           >
             <Icon className="h-4 w-4 shrink-0" />
             <span>{label}</span>
-          </NavLink>
+          </Link>
         ))}
       </nav>
 
