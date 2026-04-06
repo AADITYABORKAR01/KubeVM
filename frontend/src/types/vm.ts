@@ -95,6 +95,84 @@ export interface CreateVMRequest {
 
 export type VMPowerAction = 'start' | 'stop' | 'restart' | 'pause' | 'resume' | 'reset'
 
+export interface VMMemoryConfig {
+  memory: Record<string, string> | null
+  hugepages: {
+    guest?: string
+    maxGuest?: string
+    hugepages?: { pageSize: string }
+  } | null
+}
+
+export interface VMMigration {
+  metadata: {
+    name: string
+    namespace: string
+    creationTimestamp?: string
+  }
+  spec?: { vmiName?: string }
+  status?: { phase?: string }
+}
+
+export interface VMMigrationList {
+  items: VMMigration[]
+}
+
+export interface VMAffinityMatchExpression {
+  key: string
+  operator: string
+  values?: string[]
+}
+
+export interface VMNodeSelectorTerm {
+  matchExpressions?: VMAffinityMatchExpression[]
+  matchFields?: VMAffinityMatchExpression[]
+}
+
+export interface VMNodeAffinity {
+  requiredDuringSchedulingIgnoredDuringExecution?: {
+    nodeSelectorTerms: VMNodeSelectorTerm[]
+  }
+  preferredDuringSchedulingIgnoredDuringExecution?: Array<{
+    weight: number
+    preference: VMNodeSelectorTerm
+  }>
+}
+
+export interface VMAffinity {
+  nodeAffinity?: VMNodeAffinity
+  podAffinity?: Record<string, unknown>
+  podAntiAffinity?: Record<string, unknown>
+}
+
+export interface VMNodeAssignment {
+  nodeSelector: Record<string, string> | null
+  affinity: VMAffinity | null
+  nodeName: string
+}
+
+export interface VirtualMachineInstance {
+  metadata: {
+    name: string
+    namespace: string
+    creationTimestamp?: string
+    labels?: Record<string, string>
+    annotations?: Record<string, string>
+  }
+  spec?: VMTemplateSpec
+  status?: {
+    phase?: string
+    nodeName?: string
+    conditions?: VMCondition[]
+    interfaces?: Array<{
+      name?: string
+      ipAddress?: string
+      ipAddresses?: string[]
+      mac?: string
+    }>
+  }
+}
+
 export function getVMStatus(vm: VirtualMachine): string {
   return vm.status?.printableStatus ?? vm.status?.phase ?? (vm.spec.running ? 'Running' : 'Stopped')
 }

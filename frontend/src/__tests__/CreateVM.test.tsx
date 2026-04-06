@@ -151,9 +151,7 @@ describe('CreateVM page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Create VM' }))
 
-    expect(
-      screen.getByText(/VM name must be DNS-1123 compatible/i),
-    ).toBeInTheDocument()
+    expect(screen.getByText('VM name is required.')).toBeInTheDocument()
     expect(mockMutate).not.toHaveBeenCalled()
   })
 
@@ -190,13 +188,14 @@ describe('CreateVM page', () => {
     const selects = screen.getAllByRole('combobox')
     fireEvent.change(selects[0], { target: { value: 'ubuntu' } })
 
-    // Clear the CPU input so its value is '' → parsed as 0, which is < 1
+    // Clear then type '0' → numeric 0 which fails Zod's .min(1)
     await user.clear(screen.getByLabelText('CPU Cores'))
+    await user.type(screen.getByLabelText('CPU Cores'), '0')
 
     await user.click(screen.getByRole('button', { name: 'Create VM' }))
 
     expect(
-      screen.getByText(/CPU cores must be an integer between 1 and 128/i),
+      screen.getByText('CPU cores must be at least 1.'),
     ).toBeInTheDocument()
     expect(mockMutate).not.toHaveBeenCalled()
   })
@@ -210,13 +209,14 @@ describe('CreateVM page', () => {
     const selects = screen.getAllByRole('combobox')
     fireEvent.change(selects[0], { target: { value: 'ubuntu' } })
 
-    // Clear memory input so its value is '' → parsed as 0, which is < 256
+    // Clear then type '0' → numeric 0 which fails Zod's .min(256)
     await user.clear(screen.getByLabelText('Memory (MiB)'))
+    await user.type(screen.getByLabelText('Memory (MiB)'), '0')
 
     await user.click(screen.getByRole('button', { name: 'Create VM' }))
 
     expect(
-      screen.getByText(/Memory must be an integer of at least 256 MiB/i),
+      screen.getByText('Memory must be at least 256 MiB.'),
     ).toBeInTheDocument()
     expect(mockMutate).not.toHaveBeenCalled()
   })
@@ -230,8 +230,9 @@ describe('CreateVM page', () => {
     const selects = screen.getAllByRole('combobox')
     fireEvent.change(selects[0], { target: { value: 'ubuntu' } })
 
-    // Clear disk input so its value is '' → parsed as 0, which is < minDiskGb (10)
+    // Type 5 → passes Zod's .min(1) but handleSubmit checks against distro minDiskGb (10)
     await user.clear(screen.getByLabelText('Disk (GiB)'))
+    await user.type(screen.getByLabelText('Disk (GiB)'), '5')
 
     await user.click(screen.getByRole('button', { name: 'Create VM' }))
 

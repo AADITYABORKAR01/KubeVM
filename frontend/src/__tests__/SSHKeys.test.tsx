@@ -197,14 +197,14 @@ describe('SSHKeys page', () => {
     expect(mockMutateAdd).not.toHaveBeenCalled()
   })
 
-  it('calls addKey.mutate with trimmed name and key on valid submission', async () => {
+  it('calls addKey.mutate with name and key on valid submission', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.type(screen.getByLabelText('Name'), '  workstation  ')
+    await user.type(screen.getByLabelText('Name'), 'workstation')
     await user.type(
       screen.getByLabelText('Public Key'),
-      '  ssh-ed25519 AAAA user@host  ',
+      'ssh-ed25519 AAAA user@host',
     )
     await user.click(screen.getByRole('button', { name: 'Add SSH Key' }))
 

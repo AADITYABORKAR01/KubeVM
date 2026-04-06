@@ -5,6 +5,7 @@ import type {
   CreateDNSRecordRequest,
   DNSRecord,
   CreateNetworkPolicyRequest,
+  NetworkInterface,
   NetworkPolicy,
   CreateServiceRequest,
   K8sService,
@@ -12,7 +13,7 @@ import type {
 
 export const networkApi = {
   listInterfaces: (vmName: string) =>
-    apiClient.get<unknown[]>(`/network/vms/${vmName}/interfaces`).then((r) => r.data),
+    apiClient.get<NetworkInterface[]>(`/network/vms/${vmName}/interfaces`).then((r) => r.data),
 
   addInterface: (vmName: string, body: AddInterfaceRequest) =>
     apiClient.post(`/network/vms/${vmName}/interfaces`, body),
