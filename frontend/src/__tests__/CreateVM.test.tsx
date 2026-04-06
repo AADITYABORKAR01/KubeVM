@@ -179,7 +179,7 @@ describe('CreateVM page', () => {
     expect(mockMutate).not.toHaveBeenCalled()
   })
 
-  it.skip('shows validation error for CPU out of range', async () => {
+  it('shows validation error for CPU out of range', async () => {
     const user = userEvent.setup()
     renderPage()
 
@@ -188,20 +188,19 @@ describe('CreateVM page', () => {
     const selects = screen.getAllByRole('combobox')
     fireEvent.change(selects[0], { target: { value: 'ubuntu' } })
 
-    // {selectall} selects the default value then '0' replaces it → numeric 0 fails Zod's .min(1)
-    await user.type(screen.getByLabelText('CPU Cores'), '{selectall}0')
+    // Clear then type '0' → numeric 0 which fails Zod's .min(1)
+    await user.clear(screen.getByLabelText('CPU Cores'))
+    await user.type(screen.getByLabelText('CPU Cores'), '0')
 
     await user.click(screen.getByRole('button', { name: 'Create VM' }))
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('CPU cores must be at least 1.'),
-      ).toBeInTheDocument()
-    })
+    expect(
+      screen.getByText('CPU cores must be at least 1.'),
+    ).toBeInTheDocument()
     expect(mockMutate).not.toHaveBeenCalled()
   })
 
-  it.skip('shows validation error when memory is too low', async () => {
+  it('shows validation error when memory is too low', async () => {
     const user = userEvent.setup()
     renderPage()
 
@@ -210,20 +209,19 @@ describe('CreateVM page', () => {
     const selects = screen.getAllByRole('combobox')
     fireEvent.change(selects[0], { target: { value: 'ubuntu' } })
 
-    // {selectall} selects the default value then '0' replaces it → numeric 0 fails Zod's .min(256)
-    await user.type(screen.getByLabelText('Memory (MiB)'), '{selectall}0')
+    // Clear then type '0' → numeric 0 which fails Zod's .min(256)
+    await user.clear(screen.getByLabelText('Memory (MiB)'))
+    await user.type(screen.getByLabelText('Memory (MiB)'), '0')
 
     await user.click(screen.getByRole('button', { name: 'Create VM' }))
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('Memory must be at least 256 MiB.'),
-      ).toBeInTheDocument()
-    })
+    expect(
+      screen.getByText('Memory must be at least 256 MiB.'),
+    ).toBeInTheDocument()
     expect(mockMutate).not.toHaveBeenCalled()
   })
 
-  it.skip('shows validation error when disk is below distro minimum', async () => {
+  it('shows validation error when disk is below distro minimum', async () => {
     const user = userEvent.setup()
     renderPage()
 
@@ -232,15 +230,13 @@ describe('CreateVM page', () => {
     const selects = screen.getAllByRole('combobox')
     fireEvent.change(selects[0], { target: { value: 'ubuntu' } })
 
-    // {selectall} selects the default value (20) then '5' replaces it → 5 passes Zod's .min(1)
-    // but handleSubmit checks against distro minDiskGb (10) and sets a field error
-    await user.type(screen.getByLabelText('Disk (GiB)'), '{selectall}5')
+    // Type 5 → passes Zod's .min(1) but handleSubmit checks against distro minDiskGb (10)
+    await user.clear(screen.getByLabelText('Disk (GiB)'))
+    await user.type(screen.getByLabelText('Disk (GiB)'), '5')
 
     await user.click(screen.getByRole('button', { name: 'Create VM' }))
 
-    await waitFor(() => {
-      expect(screen.getByText(/Disk must be at least 10 GiB/i)).toBeInTheDocument()
-    })
+    expect(screen.getByText(/Disk must be at least 10 GiB/i)).toBeInTheDocument()
     expect(mockMutate).not.toHaveBeenCalled()
   })
 
