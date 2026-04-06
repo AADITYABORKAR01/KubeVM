@@ -10,6 +10,7 @@ import type {
   MigrationPolicy,
   CreateMigrationPolicyRequest,
 } from '@/types/admin'
+import type { VirtualMachineInstance } from '@/types/vm'
 
 export const adminApi = {
   getHealth: () =>
@@ -31,7 +32,7 @@ export const adminApi = {
     apiClient.delete(`/admin/nodes/${name}/maintenance`),
 
   listVMsOnNode: (name: string) =>
-    apiClient.get<unknown[]>(`/admin/nodes/${name}/vms`).then((r) => r.data),
+    apiClient.get<VirtualMachineInstance[]>(`/admin/nodes/${name}/vms`).then((r) => r.data),
 
   listFeatureGates: () =>
     apiClient.get<FeatureGateStatus[]>('/admin/featuregates').then((r) => r.data),

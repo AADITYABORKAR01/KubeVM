@@ -1,11 +1,20 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { TopBar } from '@/components/layout/TopBar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
@@ -15,6 +24,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { ErrorAlert } from '@/components/shared/ErrorAlert'
 import { useAddSSHKey, useDeleteSSHKey, useSSHKeys } from '@/hooks/queries/useSSHKeys'
 import { formatDate, truncate } from '@/lib/formatters'
+import { sshKeySchema, type SSHKeyFormValues } from '@/lib/validation'
 import { KeyRound, Trash2 } from 'lucide-react'
 import { getErrorMessage } from '@/api/client'
 
@@ -27,11 +37,13 @@ function SSHKeysPage() {
   const addKey = useAddSSHKey()
   const deleteKey = useDeleteSSHKey()
 
-  const [name, setName] = useState('')
-  const [publicKey, setPublicKey] = useState('')
   const [filter, setFilter] = useState('')
-  const [formError, setFormError] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+
+  const form = useForm<SSHKeyFormValues>({
+    resolver: zodResolver(sshKeySchema),
+    defaultValues: { name: '', publicKey: '' },
+  })
 
   const filteredKeys = useMemo(() => {
     const list = keys ?? []
@@ -42,33 +54,16 @@ function SSHKeysPage() {
     ))
   }, [keys, filter])
 
-  const handleAdd = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setFormError(null)
-
-    const trimmedName = name.trim()
-    const trimmedKey = publicKey.trim()
-
-    if (!trimmedName) {
-      setFormError('Key name is required.')
-      return
-    }
-    if (!trimmedKey.startsWith('ssh-')) {
-      setFormError('Public key must start with an ssh-* algorithm prefix.')
-      return
-    }
-
+  const handleAdd = form.handleSubmit((data) => {
     addKey.mutate(
-      { name: trimmedName, publicKey: trimmedKey },
+      { name: data.name, publicKey: data.publicKey },
       {
-        onSuccess: () => {
-          setName('')
-          setPublicKey('')
-        },
-        onError: (err) => setFormError(getErrorMessage(err)),
+        onSuccess: () => form.reset(),
+        onError: (err) =>
+          form.setError('root', { message: getErrorMessage(err) }),
       },
     )
-  }
+  })
 
   const handleDelete = () => {
     if (!deleteTarget) return
@@ -86,37 +81,50 @@ function SSHKeysPage() {
           <CardTitle>Add SSH Key</CardTitle>
         </CardHeader>
         <CardContent>
-          {formError && (
+          {form.formState.errors.root && (
             <div className="mb-4">
-              <ErrorAlert message={formError} />
+              <ErrorAlert message={form.formState.errors.root.message ?? 'An error occurred.'} />
             </div>
           )}
 
-          <form className="space-y-3" onSubmit={handleAdd}>
-            <div className="space-y-1.5">
-              <Label htmlFor="key-name">Name</Label>
-              <Input
-                id="key-name"
-                placeholder="workstation-key"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+          <Form {...form}>
+            <form className="space-y-3" onSubmit={handleAdd}>
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="workstation-key" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="key-public">Public Key</Label>
-              <Textarea
-                id="key-public"
-                rows={4}
-                placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... user@host"
-                value={publicKey}
-                onChange={(e) => setPublicKey(e.target.value)}
+              <FormField
+                control={form.control}
+                name="publicKey"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Public Key</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        rows={4}
+                        placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... user@host"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
 
-            <Button type="submit" disabled={addKey.isPending}>
-              {addKey.isPending ? 'Adding...' : 'Add SSH Key'}
-            </Button>
-          </form>
+              <Button type="submit" disabled={addKey.isPending}>
+                {addKey.isPending ? 'Adding...' : 'Add SSH Key'}
+              </Button>
+            </form>
+          </Form>
         </CardContent>
       </Card>
 

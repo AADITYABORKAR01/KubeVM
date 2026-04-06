@@ -37,9 +37,9 @@ export function Sidebar() {
             key={to}
             to={to}
             activeOptions={{ exact: to === '/' }}
-            className="flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors"
             activeProps={{ className: 'bg-neutral-800 text-white' }}
             inactiveProps={{ className: 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/60' }}
+            className="flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors"
           >
             <Icon className="h-4 w-4 shrink-0" />
             <span>{label}</span>

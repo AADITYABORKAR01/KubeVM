@@ -9,10 +9,11 @@ import type {
   CreateDataVolumeRequest,
   Snapshot,
 } from '@/types/storage'
+import type { VMVolume } from '@/types/vm'
 
 export const storageApi = {
   listVolumes: (vmName: string) =>
-    apiClient.get<unknown[]>(`/storage/vms/${vmName}/volumes`).then((r) => r.data),
+    apiClient.get<VMVolume[]>(`/storage/vms/${vmName}/volumes`).then((r) => r.data),
 
   attachVolume: (vmName: string, body: AttachVolumeRequest) =>
     apiClient.post(`/storage/vms/${vmName}/volumes`, body),
