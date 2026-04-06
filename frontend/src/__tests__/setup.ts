@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
 
+declare global {
+  // eslint-disable-next-line no-var
+  var ResizeObserver: typeof ResizeObserver
+}
+
 // Radix UI and browser API polyfills for jsdom
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -16,7 +21,8 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 })
 
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
+// Use window instead of global for ResizeObserver
+window.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),

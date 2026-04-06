@@ -72,7 +72,7 @@ describe('Audit page', () => {
       data: [entrySuccess, entryError],
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useAuditLog>)
+    } as unknown as ReturnType<typeof useAuditLog>)
   })
 
   // ── loading & data states ─────────────────────────────────────────────────
@@ -82,7 +82,7 @@ describe('Audit page', () => {
       data: undefined,
       isLoading: true,
       error: null,
-    } as ReturnType<typeof useAuditLog>)
+    } as unknown as ReturnType<typeof useAuditLog>)
 
     renderPage()
 
@@ -95,7 +95,7 @@ describe('Audit page', () => {
       data: [],
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useAuditLog>)
+    } as unknown as ReturnType<typeof useAuditLog>)
 
     renderPage()
 
@@ -121,7 +121,7 @@ describe('Audit page', () => {
       data: undefined,
       isLoading: false,
       error: { message: 'Forbidden', code: 'AUTH_ERR' },
-    } as ReturnType<typeof useAuditLog>)
+    } as unknown as ReturnType<typeof useAuditLog>)
 
     renderPage()
 
@@ -255,7 +255,7 @@ describe('Audit page', () => {
       data: fullPage,
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useAuditLog>)
+    } as unknown as ReturnType<typeof useAuditLog>)
 
     renderPage()
 
@@ -271,7 +271,7 @@ describe('Audit page', () => {
       data: fullPage,
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useAuditLog>)
+    } as unknown as ReturnType<typeof useAuditLog>)
 
     renderPage()
 
@@ -291,7 +291,7 @@ describe('Audit page', () => {
       data: fullPage,
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useAuditLog>)
+    } as unknown as ReturnType<typeof useAuditLog>)
 
     renderPage()
 

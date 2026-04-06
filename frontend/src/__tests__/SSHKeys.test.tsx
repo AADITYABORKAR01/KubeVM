@@ -77,17 +77,17 @@ describe('SSHKeys page', () => {
       data: [keyAlpha, keyBeta],
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useSSHKeys>)
+    } as unknown as ReturnType<typeof useSSHKeys>)
 
     vi.mocked(useAddSSHKey).mockReturnValue({
       mutate: mockMutateAdd,
       isPending: false,
-    } as ReturnType<typeof useAddSSHKey>)
+    } as unknown as ReturnType<typeof useAddSSHKey>)
 
     vi.mocked(useDeleteSSHKey).mockReturnValue({
       mutate: mockMutateDelete,
       isPending: false,
-    } as ReturnType<typeof useDeleteSSHKey>)
+    } as unknown as ReturnType<typeof useDeleteSSHKey>)
   })
 
   // ── loading & data states ─────────────────────────────────────────────────
@@ -97,7 +97,7 @@ describe('SSHKeys page', () => {
       data: undefined,
       isLoading: true,
       error: null,
-    } as ReturnType<typeof useSSHKeys>)
+    } as unknown as ReturnType<typeof useSSHKeys>)
 
     renderPage()
 
@@ -110,7 +110,7 @@ describe('SSHKeys page', () => {
       data: [],
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useSSHKeys>)
+    } as unknown as ReturnType<typeof useSSHKeys>)
 
     renderPage()
 
@@ -134,7 +134,7 @@ describe('SSHKeys page', () => {
       data: undefined,
       isLoading: false,
       error: { message: 'Network error', code: 'NET_ERR' },
-    } as ReturnType<typeof useSSHKeys>)
+    } as unknown as ReturnType<typeof useSSHKeys>)
 
     renderPage()
 
@@ -242,7 +242,7 @@ describe('SSHKeys page', () => {
     vi.mocked(useAddSSHKey).mockReturnValue({
       mutate: mockMutateAdd,
       isPending: true,
-    } as ReturnType<typeof useAddSSHKey>)
+    } as unknown as ReturnType<typeof useAddSSHKey>)
 
     renderPage()
 

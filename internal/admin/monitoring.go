@@ -51,7 +51,7 @@ func (h *Handler) HealthCheck(c *gin.Context) {
 	// KubeVirt connectivity
 	kvStatus := "unavailable"
 	opts := &metav1.ListOptions{Limit: limit}
-	_, err = h.clients.KubeVirt.VirtualMachine("default").List(ctx, opts)
+	_, err = h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).List(ctx, opts)
 	if err == nil {
 		kvStatus = "deployed"
 	}

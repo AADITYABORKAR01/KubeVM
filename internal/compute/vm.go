@@ -1,7 +1,6 @@
 package compute
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -40,7 +39,7 @@ type CreateVMRequest struct {
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /compute/vms [get]
 func (h *Handler) ListVMs(c *gin.Context) {
-	ctx := context.Background()
+	ctx := c.Request.Context()
 	opts := &metav1.ListOptions{}
 	list, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).List(ctx, opts)
 	if err != nil {
@@ -61,7 +60,7 @@ func (h *Handler) ListVMs(c *gin.Context) {
 // @Failure      500  {object}  apierrors.APIError
 // @Router       /compute/vms/{name} [get]
 func (h *Handler) GetVM(c *gin.Context) {
-	ctx := context.Background()
+	ctx := c.Request.Context()
 	name := c.Param("name")
 	opts := &metav1.GetOptions{}
 	vm, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Get(ctx, name, opts)
@@ -194,7 +193,7 @@ func (h *Handler) CreateVM(c *gin.Context) {
 		},
 	}
 
-	ctx := context.Background()
+	ctx := c.Request.Context()
 	// VirtualMachineInterface.Create does not accept CreateOptions
 	created, err := h.clients.KubeVirt.VirtualMachine(ns).Create(ctx, vm)
 	if err != nil {
@@ -229,7 +228,7 @@ func (h *Handler) UpdateVM(c *gin.Context) {
 		apierrors.InternalError(c, err)
 		return
 	}
-	ctx := context.Background()
+	ctx := c.Request.Context()
 	opts := &metav1.PatchOptions{}
 	updated, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Patch(
 		ctx, name, types.MergePatchType, patchBytes, opts,
@@ -253,7 +252,7 @@ func (h *Handler) UpdateVM(c *gin.Context) {
 // @Router       /compute/vms/{name} [delete]
 func (h *Handler) DeleteVM(c *gin.Context) {
 	name := c.Param("name")
-	ctx := context.Background()
+	ctx := c.Request.Context()
 	opts := &metav1.DeleteOptions{}
 	err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Delete(ctx, name, opts)
 	if err != nil {

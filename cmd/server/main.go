@@ -68,7 +68,7 @@ func main() {
 	// 5. Init SSE broker + start watcher
 	broker := events.NewBroker()
 	stopCh := make(chan struct{})
-	events.StartWatcher(clients, broker, cfg.Kubernetes.Namespace, stopCh)
+	events.StartWatcher(clients, broker, cfg.Kubernetes.Namespace, stopCh, logger)
 	logger.Info("event watcher started")
 
 	// 6. Init Gin
@@ -76,7 +76,7 @@ func main() {
 	r := gin.New()
 	r.Use(middleware.Logger(logger))
 	r.Use(middleware.Recovery(logger))
-	r.Use(middleware.Audit(database))
+	r.Use(middleware.Audit(database, logger))
 
 	// 7. Swagger UI
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))

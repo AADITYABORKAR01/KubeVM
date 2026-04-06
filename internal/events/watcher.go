@@ -5,13 +5,14 @@ import (
 	"time"
 
 	"github.com/mayankgongal/industrial-project/internal/k8s"
+	"go.uber.org/zap"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kubevirtv1 "kubevirt.io/api/core/v1"
 )
 
 // StartWatcher starts a polling loop that publishes VM state changes to the broker.
 // It polls the KubeVirt API every 30 seconds and emits events for added, updated, and deleted VMs.
-func StartWatcher(clients *k8s.Clients, broker *Broker, namespace string, stopCh <-chan struct{}) {
+func StartWatcher(clients *k8s.Clients, broker *Broker, namespace string, stopCh <-chan struct{}, logger *zap.Logger) {
 	go func() {
 		prevState := make(map[string]*kubevirtv1.VirtualMachine)
 
@@ -24,7 +25,11 @@ func StartWatcher(clients *k8s.Clients, broker *Broker, namespace string, stopCh
 
 			opts := &metav1.ListOptions{}
 			list, err := clients.KubeVirt.VirtualMachine(namespace).List(context.Background(), opts)
-			if err == nil {
+			if err != nil {
+				if logger != nil {
+					logger.Error("failed to list VMs for event watcher", zap.Error(err))
+				}
+			} else {
 				currentState := make(map[string]*kubevirtv1.VirtualMachine, len(list.Items))
 				for i := range list.Items {
 					vm := &list.Items[i]

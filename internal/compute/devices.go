@@ -33,6 +33,10 @@ func (h *Handler) ListDevices(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
+	if vm.Spec.Template == nil {
+		c.JSON(http.StatusOK, gin.H{"hostDevices": []interface{}{}, "gpus": []interface{}{}})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"hostDevices": vm.Spec.Template.Spec.Domain.Devices.HostDevices,
 		"gpus":        vm.Spec.Template.Spec.Domain.Devices.GPUs,
@@ -63,6 +67,11 @@ func (h *Handler) AssignDevice(c *gin.Context) {
 	vm, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Get(ctx, vmName, opts)
 	if err != nil {
 		apierrors.K8sError(c, err)
+		return
+	}
+
+	if vm.Spec.Template == nil {
+		apierrors.BadRequest(c, "VM has no template spec")
 		return
 	}
 
@@ -108,8 +117,13 @@ func (h *Handler) RemoveDevice(c *gin.Context) {
 		return
 	}
 
-	// Filter out from both HostDevices and GPUs
-	filtered := vm.Spec.Template.Spec.Domain.Devices.HostDevices[:0]
+	if vm.Spec.Template == nil {
+		apierrors.NotFound(c, "device", deviceTag)
+		return
+	}
+
+	// Filter out from both HostDevices and GPUs using safe filtering
+	var filtered []kubevirtv1.HostDevice
 	for _, d := range vm.Spec.Template.Spec.Domain.Devices.HostDevices {
 		if d.Name != deviceTag {
 			filtered = append(filtered, d)
@@ -117,7 +131,7 @@ func (h *Handler) RemoveDevice(c *gin.Context) {
 	}
 	vm.Spec.Template.Spec.Domain.Devices.HostDevices = filtered
 
-	filteredGPUs := vm.Spec.Template.Spec.Domain.Devices.GPUs[:0]
+	var filteredGPUs []kubevirtv1.GPU
 	for _, g := range vm.Spec.Template.Spec.Domain.Devices.GPUs {
 		if g.Name != deviceTag {
 			filteredGPUs = append(filteredGPUs, g)

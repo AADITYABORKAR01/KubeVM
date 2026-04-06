@@ -96,17 +96,17 @@ describe('CreateVM page', () => {
     vi.mocked(useCreateVM).mockReturnValue({
       mutate: mockMutate,
       isPending: false,
-    } as ReturnType<typeof useCreateVM>)
+    } as unknown as ReturnType<typeof useCreateVM>)
     vi.mocked(useDistros).mockReturnValue({
       data: [mockDistro],
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useDistros>)
+    } as unknown as ReturnType<typeof useDistros>)
     vi.mocked(useSSHKeys).mockReturnValue({
       data: [],
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useSSHKeys>)
+    } as unknown as ReturnType<typeof useSSHKeys>)
   })
 
   it('renders all required form fields', () => {
@@ -126,7 +126,7 @@ describe('CreateVM page', () => {
       data: undefined,
       isLoading: true,
       error: null,
-    } as ReturnType<typeof useDistros>)
+    } as unknown as ReturnType<typeof useDistros>)
 
     renderPage()
 
@@ -138,7 +138,7 @@ describe('CreateVM page', () => {
       data: undefined,
       isLoading: false,
       error: { message: 'Failed to fetch distros', code: 'FETCH_ERR' },
-    } as ReturnType<typeof useDistros>)
+    } as unknown as ReturnType<typeof useDistros>)
 
     renderPage()
 
@@ -342,7 +342,7 @@ describe('CreateVM page', () => {
     vi.mocked(useCreateVM).mockReturnValue({
       mutate: mockMutate,
       isPending: true,
-    } as ReturnType<typeof useCreateVM>)
+    } as unknown as ReturnType<typeof useCreateVM>)
 
     renderPage()
 
@@ -364,7 +364,7 @@ describe('CreateVM page', () => {
       data: [mockSSHKey],
       isLoading: false,
       error: null,
-    } as ReturnType<typeof useSSHKeys>)
+    } as unknown as ReturnType<typeof useSSHKeys>)
 
     renderPage()
 

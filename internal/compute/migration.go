@@ -73,7 +73,7 @@ func (h *Handler) StartMigration(c *gin.Context) {
 
 // CancelMigration godoc
 // @Summary      Cancel live migration
-// @Description  Cancels an in-progress live migration
+// @Description  Cancels an in-progress live migration for a VM
 // @Tags         compute
 // @Produce      json
 // @Param        name path string true "VM name"
@@ -83,10 +83,25 @@ func (h *Handler) StartMigration(c *gin.Context) {
 // @Router       /compute/vms/{name}/migration [delete]
 func (h *Handler) CancelMigration(c *gin.Context) {
 	name := c.Param("name")
-	opts := &metav1.DeleteOptions{}
-	// VirtualMachineInstanceMigrationInterface does not accept context.Context
-	err := h.clients.KubeVirt.VirtualMachineInstanceMigration(h.clients.Namespace).Delete(
-		name+"-migration", opts,
+
+	// Find active migrations for this VM
+	opts := &metav1.ListOptions{LabelSelector: "kubevirt.io/vmi-name=" + name}
+	migrations, err := h.clients.KubeVirt.VirtualMachineInstanceMigration(h.clients.Namespace).List(opts)
+	if err != nil {
+		apierrors.K8sError(c, err)
+		return
+	}
+
+	if len(migrations.Items) == 0 {
+		apierrors.NotFound(c, "migration", name)
+		return
+	}
+
+	// Cancel the first active migration found
+	migrationName := migrations.Items[0].Name
+	delOpts := &metav1.DeleteOptions{}
+	err = h.clients.KubeVirt.VirtualMachineInstanceMigration(h.clients.Namespace).Delete(
+		migrationName, delOpts,
 	)
 	if err != nil {
 		apierrors.K8sError(c, err)

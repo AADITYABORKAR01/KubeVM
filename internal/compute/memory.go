@@ -41,6 +41,10 @@ func (h *Handler) GetMemoryConfig(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
+	if vm.Spec.Template == nil {
+		c.JSON(http.StatusOK, gin.H{"memory": nil, "hugepages": nil})
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"memory":    vm.Spec.Template.Spec.Domain.Resources.Requests,
 		"hugepages": vm.Spec.Template.Spec.Domain.Memory,
