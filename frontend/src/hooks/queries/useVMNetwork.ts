@@ -3,7 +3,7 @@ import { networkApi } from '@/api/network'
 import { vmKeys } from '@/lib/queryClient'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/client'
-import type { AddInterfaceRequest } from '@/types/network'
+import type { AddInterfaceRequest, UpdateInterfaceRequest } from '@/types/network'
 
 export function useInterfaces(vmName: string) {
   return useQuery({
@@ -19,6 +19,19 @@ export function useAddInterface(vmName: string) {
     mutationFn: (body: AddInterfaceRequest) => networkApi.addInterface(vmName, body),
     onSuccess: () => {
       toast.success('Interface added')
+      qc.invalidateQueries({ queryKey: vmKeys.interfaces(vmName) })
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  })
+}
+
+export function useUpdateInterface(vmName: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ iface, body }: { iface: string; body: UpdateInterfaceRequest }) =>
+      networkApi.updateInterface(vmName, iface, body),
+    onSuccess: () => {
+      toast.success('Interface updated')
       qc.invalidateQueries({ queryKey: vmKeys.interfaces(vmName) })
     },
     onError: (err) => toast.error(getErrorMessage(err)),
