@@ -1,4 +1,6 @@
 import { apiClient } from './client'
+import type { VirtualMachine } from '@/types/vm'
+import type { InstanceTypeList, VMPoolList, VMReplicaSetList } from '@/types/lifecycle'
 
 export const lifecycleApi = {
   start: (name: string) => apiClient.post(`/lifecycle/vms/${name}/start`),
@@ -24,16 +26,16 @@ export const lifecycleApi = {
     apiClient.put(`/lifecycle/vms/${name}/strategy`, { strategy }),
 
   listInstanceTypes: () =>
-    apiClient.get<unknown[]>('/lifecycle/instancetypes').then((r) => r.data),
+    apiClient.get<InstanceTypeList>('/lifecycle/instancetypes').then((r) => r.data),
 
   listTemplates: () =>
-    apiClient.get<unknown[]>('/lifecycle/templates').then((r) => r.data),
+    apiClient.get<{ items: VirtualMachine[] }>('/lifecycle/templates').then((r) => r.data),
 
   listPools: () =>
-    apiClient.get<unknown[]>('/lifecycle/pools').then((r) => r.data),
+    apiClient.get<VMPoolList>('/lifecycle/pools').then((r) => r.data),
 
   listReplicaSets: () =>
-    apiClient.get<unknown[]>('/lifecycle/replicasets').then((r) => r.data),
+    apiClient.get<VMReplicaSetList>('/lifecycle/replicasets').then((r) => r.data),
 
   scaleReplicaSet: (name: string, replicas: number) =>
     apiClient.put(`/lifecycle/replicasets/${name}/scale`, { replicas }),
