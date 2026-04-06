@@ -39,7 +39,14 @@ import {
   useDetachVolume,
   useCloneVM,
 } from '@/hooks/queries/useVMVolumes'
-import { useInterfaces, useRemoveInterface } from '@/hooks/queries/useVMNetwork'
+import {
+  useInterfaces,
+  useAddInterface,
+  useUpdateInterface,
+  useRemoveInterface,
+  useHotplugInterface,
+  useUnplugInterface,
+} from '@/hooks/queries/useVMNetwork'
 import { useSingleVMEvents } from '@/hooks/useSingleVMEvents'
 import { useSSEStore } from '@/store/sseStore'
 import { getVMStatus } from '@/types/vm'
@@ -52,6 +59,9 @@ import {
   Trash2,
   Copy,
   ArrowRight,
+  Pencil,
+  Plug,
+  PlugZap,
 } from 'lucide-react'
 import { getErrorMessage } from '@/api/client'
 
@@ -346,16 +356,56 @@ function ComputeTab({ name }: { name: string }) {
 /* ── Network Tab ── */
 function NetworkTab({ name }: { name: string }) {
   const { data: interfaces, isLoading } = useInterfaces(name)
+  const addIface = useAddInterface(name)
+  const updateIface = useUpdateInterface(name)
   const removeIface = useRemoveInterface(name)
+  const hotplugIface = useHotplugInterface(name)
+  const unplugIface = useUnplugInterface(name)
+
+  // Remove confirm
   const [confirmIface, setConfirmIface] = useState<string | null>(null)
+  // Hotplug confirm
+  const [hotplugConfirm, setHotplugConfirm] = useState<string | null>(null)
+  // Unplug confirm
+  const [unplugConfirm, setUnplugConfirm] = useState<string | null>(null)
+
+  // Add dialog
+  const [addOpen, setAddOpen] = useState(false)
+  const [addName, setAddName] = useState('')
+  const [addType, setAddType] = useState<'masquerade' | 'bridge' | 'sriov' | 'slirp' | ''>('')
+  const [addNetwork, setAddNetwork] = useState('')
+  const [addMac, setAddMac] = useState('')
+  const [addModel, setAddModel] = useState('')
+
+  // Edit/update dialog
+  const [editIface, setEditIface] = useState<string | null>(null)
+  const [editMac, setEditMac] = useState('')
+  const [editModel, setEditModel] = useState('')
+
+  function openEdit(ifaceName: string, mac?: string, model?: string) {
+    setEditIface(ifaceName)
+    setEditMac(mac ?? '')
+    setEditModel(model ?? '')
+  }
+
+  function resetAdd() {
+    setAddName('')
+    setAddType('')
+    setAddNetwork('')
+    setAddMac('')
+    setAddModel('')
+  }
 
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="pb-2">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-1.5">
             <Network className="h-4 w-4" /> Network Interfaces
           </CardTitle>
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            + Add Interface
+          </Button>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -382,32 +432,243 @@ function NetworkTab({ name }: { name: string }) {
                     name?: string
                     ipAddresses?: string[]
                     macAddress?: string
+                    model?: string
                   }>
-                ).map((iface, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="font-mono text-xs">{iface.name ?? `eth${i}`}</TableCell>
-                    <TableCell className="text-xs">
-                      {iface.ipAddresses?.join(', ') ?? '—'}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">{iface.macAddress ?? '—'}</TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        onClick={() => setConfirmIface(iface.name ?? `eth${i}`)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                ).map((iface, i) => {
+                  const ifaceName = iface.name ?? `eth${i}`
+                  return (
+                    <TableRow key={i}>
+                      <TableCell className="font-mono text-xs">{ifaceName}</TableCell>
+                      <TableCell className="text-xs">
+                        {iface.ipAddresses?.join(', ') ?? '—'}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">{iface.macAddress ?? '—'}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            title="Edit interface"
+                            onClick={() => openEdit(ifaceName, iface.macAddress, iface.model)}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            title="Hotplug interface"
+                            onClick={() => setHotplugConfirm(ifaceName)}
+                          >
+                            <PlugZap className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            title="Unplug interface"
+                            onClick={() => setUnplugConfirm(ifaceName)}
+                          >
+                            <Plug className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            title="Remove interface"
+                            onClick={() => setConfirmIface(ifaceName)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
               </TableBody>
             </Table>
           )}
         </CardContent>
       </Card>
 
+      {/* Add Interface Dialog */}
+      <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) resetAdd() }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Network Interface</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label htmlFor="add-iface-name" className="text-xs">Name <span className="text-destructive" aria-hidden="true">*</span></Label>
+              <Input
+                id="add-iface-name"
+                className="mt-1"
+                value={addName}
+                onChange={(e) => setAddName(e.target.value)}
+                placeholder="eth1"
+                aria-required="true"
+              />
+            </div>
+            <div>
+              <Label htmlFor="add-iface-type" className="text-xs">Type</Label>
+              <select
+                id="add-iface-type"
+                className="mt-1 w-full border border-input bg-background rounded-md px-3 py-1.5 text-sm"
+                value={addType}
+                onChange={(e) => setAddType(e.target.value as typeof addType)}
+              >
+                <option value="">— select type —</option>
+                <option value="masquerade">masquerade</option>
+                <option value="bridge">bridge</option>
+                <option value="sriov">sriov</option>
+                <option value="slirp">slirp</option>
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="add-iface-network" className="text-xs">Network</Label>
+              <Input
+                id="add-iface-network"
+                className="mt-1"
+                value={addNetwork}
+                onChange={(e) => setAddNetwork(e.target.value)}
+                placeholder="pod-network"
+              />
+            </div>
+            <div>
+              <Label htmlFor="add-iface-mac" className="text-xs">MAC Address</Label>
+              <Input
+                id="add-iface-mac"
+                className="mt-1"
+                value={addMac}
+                onChange={(e) => setAddMac(e.target.value)}
+                placeholder="de:ad:be:ef:00:01"
+              />
+            </div>
+            <div>
+              <Label htmlFor="add-iface-model" className="text-xs">Model</Label>
+              <Input
+                id="add-iface-model"
+                className="mt-1"
+                value={addModel}
+                onChange={(e) => setAddModel(e.target.value)}
+                placeholder="virtio"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setAddOpen(false); resetAdd() }}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!addName.trim() || addIface.isPending}
+              onClick={() => {
+                addIface.mutate(
+                  {
+                    name: addName.trim(),
+                    type: addType || undefined,
+                    network: addNetwork.trim() || undefined,
+                    macAddress: addMac.trim() || undefined,
+                    model: addModel.trim() || undefined,
+                  },
+                  {
+                    onSuccess: () => {
+                      setAddOpen(false)
+                      resetAdd()
+                    },
+                  },
+                )
+              }}
+            >
+              {addIface.isPending ? 'Adding…' : 'Add'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Interface Dialog */}
+      <Dialog open={!!editIface} onOpenChange={(o) => !o && setEditIface(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Interface &quot;{editIface}&quot;</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label htmlFor="edit-iface-mac" className="text-xs">MAC Address</Label>
+              <Input
+                id="edit-iface-mac"
+                className="mt-1"
+                value={editMac}
+                onChange={(e) => setEditMac(e.target.value)}
+                placeholder="de:ad:be:ef:00:01"
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-iface-model" className="text-xs">Model</Label>
+              <Input
+                id="edit-iface-model"
+                className="mt-1"
+                value={editModel}
+                onChange={(e) => setEditModel(e.target.value)}
+                placeholder="virtio"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditIface(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={updateIface.isPending}
+              onClick={() => {
+                if (editIface)
+                  updateIface.mutate(
+                    {
+                      iface: editIface,
+                      body: {
+                        macAddress: editMac.trim() || undefined,
+                        model: editModel.trim() || undefined,
+                      },
+                    },
+                    { onSuccess: () => setEditIface(null) },
+                  )
+              }}
+            >
+              {updateIface.isPending ? 'Saving…' : 'Save'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Hotplug confirm */}
+      <ConfirmDialog
+        open={!!hotplugConfirm}
+        onOpenChange={(o) => !o && setHotplugConfirm(null)}
+        title={`Hotplug interface "${hotplugConfirm}"?`}
+        description="This will hot-attach the network interface to the running VM."
+        actionLabel="Hotplug"
+        onConfirm={() => {
+          if (hotplugConfirm)
+            hotplugIface.mutate(hotplugConfirm, { onSuccess: () => setHotplugConfirm(null) })
+        }}
+        loading={hotplugIface.isPending}
+      />
+
+      {/* Unplug confirm */}
+      <ConfirmDialog
+        open={!!unplugConfirm}
+        onOpenChange={(o) => !o && setUnplugConfirm(null)}
+        title={`Unplug interface "${unplugConfirm}"?`}
+        description="This will hot-detach the network interface from the running VM."
+        actionLabel="Unplug"
+        onConfirm={() => {
+          if (unplugConfirm)
+            unplugIface.mutate(unplugConfirm, { onSuccess: () => setUnplugConfirm(null) })
+        }}
+        loading={unplugIface.isPending}
+      />
+
+      {/* Remove confirm */}
       <ConfirmDialog
         open={!!confirmIface}
         onOpenChange={(o) => !o && setConfirmIface(null)}
