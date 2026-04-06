@@ -49,13 +49,13 @@ export type CreateVMFormValues = z.infer<typeof createVMSchema>
 
 /**
  * Parse a multiline key=value text block into a Record.
- * Returns undefined for empty input. Throws a descriptive error on malformed lines.
+ * Returns undefined for empty or absent input. Throws a descriptive error on malformed lines.
  */
 export const parseMetadataMap = (
-  raw: string,
+  raw: string | undefined,
   label: string,
 ): Record<string, string> | undefined => {
-  const trimmed = raw.trim()
+  const trimmed = raw?.trim()
   if (!trimmed) return undefined
 
   const result: Record<string, string> = {}

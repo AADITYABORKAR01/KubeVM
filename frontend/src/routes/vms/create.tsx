@@ -68,8 +68,8 @@ function CreateVM() {
     let labels: Record<string, string> | undefined
     let annotations: Record<string, string> | undefined
     try {
-      labels = parseMetadataMap(data.labelsText ?? '', 'Labels')
-      annotations = parseMetadataMap(data.annotationsText ?? '', 'Annotations')
+      labels = parseMetadataMap(data.labelsText, 'Labels')
+      annotations = parseMetadataMap(data.annotationsText, 'Annotations')
     } catch (err) {
       form.setError('root', { message: getErrorMessage(err) })
       return
