@@ -149,6 +149,7 @@ describe('CreateVM page', () => {
 
     renderPage()
 
+    // Message appears in both the top-level error alert and the version field description.
     expect(screen.getAllByText('Failed to fetch distros').length).toBeGreaterThan(0)
   })
 

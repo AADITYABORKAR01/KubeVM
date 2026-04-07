@@ -58,6 +58,7 @@ function CreateVM() {
   })
 
   const watchedDistro = useWatch({ control: form.control, name: 'distro', defaultValue: '' })
+  const watchedNamespace = useWatch({ control: form.control, name: 'namespace', defaultValue: '' })
 
   const selectedDistro = distros?.find((item) => item.name === watchedDistro)
   const hasNamespaceOptions = (namespaces?.length ?? 0) > 0
@@ -65,10 +66,9 @@ function CreateVM() {
 
   useEffect(() => {
     if (!hasNamespaceOptions || !namespaces) return
-    const currentNamespace = form.getValues('namespace')
-    if (currentNamespace && namespaces.includes(currentNamespace)) return
+    if (watchedNamespace && namespaces.includes(watchedNamespace)) return
     form.setValue('namespace', namespaces.includes('default') ? 'default' : namespaces[0])
-  }, [form, hasNamespaceOptions, namespaces])
+  }, [form, hasNamespaceOptions, namespaces, watchedNamespace])
 
   const handleSubmit = form.handleSubmit((data) => {
     // Dynamic disk minimum validation based on selected distro
@@ -420,7 +420,16 @@ function CreateVM() {
               />
 
               <div className="flex items-center gap-2">
-                <Button type="submit" disabled={createVM.isPending || loadingDistros}>
+                <Button
+                  type="submit"
+                  disabled={
+                    createVM.isPending ||
+                    loadingDistros ||
+                    loadingNamespaces ||
+                    !hasNamespaceOptions ||
+                    !watchedNamespace
+                  }
+                >
                   {createVM.isPending ? 'Creating...' : 'Create VM'}
                 </Button>
                 <Button

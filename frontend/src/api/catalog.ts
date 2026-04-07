@@ -20,11 +20,16 @@ interface RawDistro {
 
 const mapDistro = (distro: RawDistro): Distro => ({
   ...distro,
-  versions: distro.versions.map((version) => ({
-    version: version.version ?? version.tag ?? '',
-    imageUrl: version.imageUrl,
-    isLatest: version.isLatest ?? Boolean(version.latest),
-  })),
+  versions: distro.versions.reduce<Distro['versions']>((acc, version) => {
+    const normalizedVersion = version.version ?? version.tag
+    if (!normalizedVersion) return acc
+    acc.push({
+      version: normalizedVersion,
+      imageUrl: version.imageUrl,
+      isLatest: version.isLatest ?? Boolean(version.latest),
+    })
+    return acc
+  }, []),
 })
 
 export const catalogApi = {
