@@ -284,14 +284,21 @@ describe('VMDetailPage – Events tab', () => {
 
   it('prefills add-interface dropdowns from the current VM spec', async () => {
     setupMocks('my-vm')
+    vi.mocked(useInterfaces).mockReturnValue({
+      data: [{ name: 'eth0' }],
+      isLoading: false,
+    } as unknown as ReturnType<typeof useInterfaces>)
     renderPage()
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('tab', { name: /network/i }))
     await user.click(screen.getByRole('button', { name: /\+ add interface/i }))
 
-    expect(screen.getByDisplayValue('eth0')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('eth1')).toBeInTheDocument()
     expect(screen.getByText('Pulled from this VM\'s existing network attachments.')).toBeInTheDocument()
     expect(screen.getByText('default/net-a')).toBeInTheDocument()
+    const comboboxTexts = screen.getAllByRole('combobox').map((combobox) => combobox.textContent ?? '')
+    expect(comboboxTexts.some((text) => text.includes('bridge'))).toBe(true)
+    expect(comboboxTexts.some((text) => text.includes('e1000'))).toBe(true)
   })
 })

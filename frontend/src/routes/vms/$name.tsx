@@ -467,6 +467,18 @@ function ComputeTab({ name }: { name: string }) {
 
 /* ── Network Tab ── */
 type InterfaceBindingType = 'masquerade' | 'bridge' | 'sriov' | 'slirp'
+const BINDING_TYPE_DESCRIPTIONS: Record<InterfaceBindingType, string> = {
+  masquerade: ' — NAT (recommended)',
+  bridge: ' — L2 bridge',
+  sriov: ' — SR-IOV passthrough',
+  slirp: ' — userspace (legacy)',
+}
+const MODEL_DESCRIPTIONS: Record<string, string> = {
+  virtio: ' (best performance)',
+  e1000: ' (Intel, broad compatibility)',
+  e1000e: ' (Intel, newer)',
+  rtl8139: ' (legacy)',
+}
 
 function getInterfaceBindingType(iface?: VMTemplateInterface): InterfaceBindingType | undefined {
   if (!iface) return undefined
@@ -536,7 +548,7 @@ function NetworkTab({ name, vm, sshUsername }: { name: string; vm: VirtualMachin
     return Array.from(new Set(fromVM))
   }, [vmNetworks])
 
-  const suggestedInterfaceName = useMemo(() => `eth${interfaces?.length ?? 1}`, [interfaces?.length])
+  const suggestedInterfaceName = useMemo(() => `eth${interfaces?.length ?? 0}`, [interfaces?.length])
 
   // Edit/update dialog
   const [editIface, setEditIface] = useState<string | null>(null)
@@ -549,12 +561,16 @@ function NetworkTab({ name, vm, sshUsername }: { name: string; vm: VirtualMachin
     setEditModel(model ?? '')
   }
 
+  function getDefaultNetworkForType(type: InterfaceBindingType) {
+    return (type === 'bridge' || type === 'sriov') ? (multusNetworkOptions[0] ?? '') : ''
+  }
+
   function openAddDialog() {
     const nextType = bindingTypeOptions[0] ?? 'masquerade'
     setAddName(suggestedInterfaceName)
     setAddType(nextType)
     setAddModel(modelOptions[0] ?? 'virtio')
-    setAddNetwork((nextType === 'bridge' || nextType === 'sriov') ? (multusNetworkOptions[0] ?? '') : '')
+    setAddNetwork(getDefaultNetworkForType(nextType))
     setAddMac('')
     setAddOpen(true)
   }
@@ -740,7 +756,9 @@ function NetworkTab({ name, vm, sshUsername }: { name: string; vm: VirtualMachin
                 onValueChange={(v) => {
                   setAddType(v as typeof addType)
                   if (v === 'masquerade' || v === 'slirp') setAddNetwork('')
-                  if ((v === 'bridge' || v === 'sriov') && !addNetwork) setAddNetwork(multusNetworkOptions[0] ?? '')
+                  if ((v === 'bridge' || v === 'sriov') && !addNetwork) {
+                    setAddNetwork(getDefaultNetworkForType(v as InterfaceBindingType))
+                  }
                 }}
               >
                 <SelectTrigger className="mt-1">
@@ -750,10 +768,7 @@ function NetworkTab({ name, vm, sshUsername }: { name: string; vm: VirtualMachin
                   {bindingTypeOptions.map((type) => (
                     <SelectItem key={type} value={type}>
                       {type}
-                      {type === 'masquerade' ? ' — NAT (recommended)' : ''}
-                      {type === 'bridge' ? ' — L2 bridge' : ''}
-                      {type === 'sriov' ? ' — SR-IOV passthrough' : ''}
-                      {type === 'slirp' ? ' — userspace (legacy)' : ''}
+                      {BINDING_TYPE_DESCRIPTIONS[type]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -778,8 +793,9 @@ function NetworkTab({ name, vm, sshUsername }: { name: string; vm: VirtualMachin
                 ) : (
                   <Input
                     className="mt-1"
-                    value=""
+                    value={addNetwork}
                     disabled
+                    aria-label="No Multus networks configured on this VM"
                     placeholder="No existing Multus networks found on this VM"
                   />
                 )}
@@ -798,10 +814,7 @@ function NetworkTab({ name, vm, sshUsername }: { name: string; vm: VirtualMachin
                   {modelOptions.map((model) => (
                     <SelectItem key={model} value={model}>
                       {model}
-                      {model === 'virtio' ? ' (best performance)' : ''}
-                      {model === 'e1000' ? ' (Intel, broad compatibility)' : ''}
-                      {model === 'e1000e' ? ' (Intel, newer)' : ''}
-                      {model === 'rtl8139' ? ' (legacy)' : ''}
+                      {MODEL_DESCRIPTIONS[model] ?? ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
