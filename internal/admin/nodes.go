@@ -12,10 +12,11 @@ import (
 
 // NodeInfo is the enriched node response including VMI count.
 type NodeInfo struct {
-	Name     string            `json:"name"`
-	Status   string            `json:"status"`
-	VMICount int               `json:"vmiCount"`
-	Labels   map[string]string `json:"labels"`
+	Name      string                `json:"name"`
+	Status    string                `json:"status"`
+	VMICount  int                   `json:"vmiCount"`
+	Labels    map[string]string     `json:"labels"`
+	Addresses []corev1.NodeAddress  `json:"addresses"`
 }
 
 // ListNodes godoc
@@ -59,10 +60,11 @@ func (h *Handler) ListNodes(c *gin.Context) {
 			}
 		}
 		result = append(result, NodeInfo{
-			Name:     node.Name,
-			Status:   nodeStatus,
-			VMICount: vmiCountByNode[node.Name],
-			Labels:   node.Labels,
+			Name:      node.Name,
+			Status:    nodeStatus,
+			VMICount:  vmiCountByNode[node.Name],
+			Labels:    node.Labels,
+			Addresses: node.Status.Addresses,
 		})
 	}
 

@@ -67,6 +67,25 @@ func (h *Handler) HotplugCPU(c *gin.Context) {
 		apierrors.BadRequest(c, err.Error())
 		return
 	}
+
+	ctx := context.Background()
+	vm, err := h.clients.KubeVirt.VirtualMachine(h.clients.Namespace).Get(ctx, c.Param("name"), &metav1.GetOptions{})
+	if err != nil {
+		apierrors.K8sError(c, err)
+		return
+	}
+
+	maxSockets := uint32(4)
+	if vm.Spec.Template != nil && vm.Spec.Template.Spec.Domain.CPU != nil {
+		if vm.Spec.Template.Spec.Domain.CPU.MaxSockets > 0 {
+			maxSockets = vm.Spec.Template.Spec.Domain.CPU.MaxSockets
+		}
+	}
+	if req.Sockets > maxSockets {
+		apierrors.BadRequest(c, fmt.Sprintf("sockets %d exceeds maxSockets %d", req.Sockets, maxSockets))
+		return
+	}
+
 	patch := map[string]interface{}{
 		"spec": map[string]interface{}{
 			"template": map[string]interface{}{

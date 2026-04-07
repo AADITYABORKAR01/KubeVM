@@ -73,3 +73,12 @@ export function useUnplugInterface(vmName: string) {
     onError: (err) => toast.error(getErrorMessage(err)),
   })
 }
+
+export function useSSHService(vmName: string) {
+  return useQuery({
+    queryKey: ['network', 'services', vmName + '-ssh'],
+    queryFn: () => networkApi.getService(vmName + '-ssh'),
+    enabled: !!vmName,
+    retry: false,
+  })
+}

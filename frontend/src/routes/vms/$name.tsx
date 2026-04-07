@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -46,7 +47,9 @@ import {
   useRemoveInterface,
   useHotplugInterface,
   useUnplugInterface,
+  useSSHService,
 } from '@/hooks/queries/useVMNetwork'
+import { useNodes } from '@/hooks/queries/useAdmin'
 import { useSingleVMEvents } from '@/hooks/useSingleVMEvents'
 import { useSSEStore } from '@/store/sseStore'
 import { getVMStatus } from '@/types/vm'
@@ -201,7 +204,7 @@ function VMDetailPage() {
 
         {/* ── Network ── */}
         <TabsContent value="network">
-          <NetworkTab name={name} />
+          <NetworkTab name={name} sshUsername={vm.metadata.annotations?.['kubevm.io/ssh-username']} />
         </TabsContent>
 
         {/* ── Storage ── */}
@@ -258,30 +261,66 @@ function ComputeTab({ name }: { name: string }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <pre className="text-xs bg-muted p-2 rounded overflow-auto max-h-32">
-            {JSON.stringify(cpu ?? {}, null, 2)}
-          </pre>
+          {/* Current CPU breakdown */}
+          <div className="space-y-1.5 text-sm">
+            {(() => {
+              const sockets = cpu?.sockets ?? 1
+              const cores = cpu?.cores ?? 1
+              const threads = cpu?.threads ?? 1
+              const maxSockets = cpu?.maxSockets ?? 4
+              const total = sockets * cores * threads
+              return (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Sockets</span>
+                    <span className="font-mono">{sockets} / {maxSockets} max</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Cores per socket</span>
+                    <span className="font-mono">{cores}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Threads per core</span>
+                    <span className="font-mono">{threads}</span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between font-medium">
+                    <span>Total vCPUs</span>
+                    <span className="font-mono text-primary">
+                      {sockets} × {cores} × {threads} = {total}
+                    </span>
+                  </div>
+                </>
+              )
+            })()}
+          </div>
           <Separator />
           <div className="flex gap-2 items-end">
             <div className="flex-1">
-              <Label className="text-xs">Add CPU Sockets</Label>
+              <Label className="text-xs">Set Sockets (1 – {cpu?.maxSockets ?? 4})</Label>
               <Input
                 type="number"
                 min={1}
-                max={8}
+                max={cpu?.maxSockets ?? 4}
                 value={cpuSockets}
                 onChange={(e) => setCpuSockets(e.target.value)}
                 className="h-8 mt-1"
               />
+              <p className="text-xs text-muted-foreground mt-1">
+                Result: {cpuSockets || 1} × {cpu?.cores ?? 1} × {cpu?.threads ?? 1} = {(parseInt(cpuSockets) || 1) * (cpu?.cores ?? 1) * (cpu?.threads ?? 1)} vCPUs
+              </p>
             </div>
             <Button
               size="sm"
               onClick={() => hotplugCPU.mutate(parseInt(cpuSockets))}
               disabled={hotplugCPU.isPending}
             >
-              Hotplug
+              Apply
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Changes take effect after restarting the VM.
+          </p>
           <ErrorAlert message={hotplugCPU.error ? getErrorMessage(hotplugCPU.error) : null} />
         </CardContent>
       </Card>
@@ -329,24 +368,92 @@ function ComputeTab({ name }: { name: string }) {
             <ArrowRight className="h-4 w-4" /> Live Migration
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <pre className="text-xs bg-muted p-2 rounded overflow-auto max-h-24">
-            {JSON.stringify(migration ?? {}, null, 2)}
-          </pre>
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => startMig.mutate()} disabled={startMig.isPending}>
-              Start Migration
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => cancelMig.mutate()}
-              disabled={cancelMig.isPending}
-            >
-              Cancel Migration
-            </Button>
-          </div>
-          <ErrorAlert message={startMig.error ? getErrorMessage(startMig.error) : cancelMig.error ? getErrorMessage(cancelMig.error) : null} />
+        <CardContent className="space-y-4">
+          {(() => {
+            const latest = migration?.items?.[migration.items.length - 1]
+            const phase = latest?.status?.phase
+            const state = latest?.status?.migrationState
+            const timestamps = latest?.status?.phaseTransitionTimestamps ?? []
+            const isActive = phase && !['Succeeded', 'Failed'].includes(phase)
+
+            const phaseVariant = (p?: string): 'default' | 'secondary' | 'destructive' | 'outline' => {
+              if (p === 'Succeeded') return 'default'
+              if (p === 'Failed') return 'destructive'
+              if (p && isActive) return 'secondary'
+              return 'outline'
+            }
+
+            return (
+              <>
+                {latest ? (
+                  <div className="space-y-3">
+                    {/* Header row */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-mono text-muted-foreground">{latest.metadata.name}</span>
+                      <Badge variant={phaseVariant(phase)}>{phase ?? 'Unknown'}</Badge>
+                    </div>
+
+                    {/* Source / target nodes */}
+                    {(state?.sourceNode || state?.targetNode) && (
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        {state.sourceNode && (
+                          <div className="bg-muted rounded px-2 py-1.5">
+                            <p className="text-xs text-muted-foreground mb-0.5">Source node</p>
+                            <p className="font-mono text-xs">{state.sourceNode}</p>
+                          </div>
+                        )}
+                        {state.targetNode && (
+                          <div className="bg-muted rounded px-2 py-1.5">
+                            <p className="text-xs text-muted-foreground mb-0.5">Target node</p>
+                            <p className="font-mono text-xs">{state.targetNode}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Phase timeline */}
+                    {timestamps.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground font-medium">Phase timeline</p>
+                        {timestamps.map((t) => (
+                          <div key={t.phase} className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`h-1.5 w-1.5 rounded-full ${t.phase === 'Failed' ? 'bg-destructive' : t.phase === 'Succeeded' ? 'bg-green-500' : 'bg-primary'}`} />
+                              <span className="text-muted-foreground">{t.phase}</span>
+                            </div>
+                            <span className="font-mono text-muted-foreground">{formatDate(t.phaseTransitionTimestamp)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No migration in progress.</p>
+                )}
+
+                <Separator />
+
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => startMig.mutate()}
+                    disabled={startMig.isPending || !!isActive}
+                  >
+                    {startMig.isPending ? 'Starting…' : 'Start Migration'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => cancelMig.mutate()}
+                    disabled={cancelMig.isPending || !isActive}
+                  >
+                    {cancelMig.isPending ? 'Cancelling…' : 'Cancel Migration'}
+                  </Button>
+                </div>
+                <ErrorAlert message={startMig.error ? getErrorMessage(startMig.error) : cancelMig.error ? getErrorMessage(cancelMig.error) : null} />
+              </>
+            )
+          })()}
         </CardContent>
       </Card>
     </div>
@@ -354,7 +461,18 @@ function ComputeTab({ name }: { name: string }) {
 }
 
 /* ── Network Tab ── */
-function NetworkTab({ name }: { name: string }) {
+function NetworkTab({ name, sshUsername }: { name: string; sshUsername?: string }) {
+  const { data: sshSvc, isLoading: sshSvcLoading, isError: sshSvcError } = useSSHService(name)
+  const { data: nodes, isLoading: nodesLoading } = useNodes()
+  const nodePort = sshSvc?.spec?.ports?.find((p) => p.name === 'ssh')?.nodePort
+  const nodeIP = nodes
+    ?.find((n) => n.addresses?.some((a) => a.type === 'InternalIP'))
+    ?.addresses?.find((a) => a.type === 'InternalIP')?.address
+  const sshLoading = sshSvcLoading || nodesLoading
+  const sshCmd = sshUsername && nodePort && nodeIP
+    ? `ssh ${sshUsername}@${nodeIP} -p ${nodePort}`
+    : null
+
   const { data: interfaces, isLoading } = useInterfaces(name)
   const addIface = useAddInterface(name)
   const updateIface = useUpdateInterface(name)
@@ -388,6 +506,17 @@ function NetworkTab({ name }: { name: string }) {
     setEditModel(model ?? '')
   }
 
+  // Auto-suggest name when dialog opens (eth0 → eth1 → eth2…)
+  useEffect(() => {
+    if (addOpen) {
+      setAddName(`eth${interfaces?.length ?? 1}`)
+      setAddType('masquerade')
+      setAddModel('virtio')
+      setAddNetwork('')
+      setAddMac('')
+    }
+  }, [addOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+
   function resetAdd() {
     setAddName('')
     setAddType('')
@@ -398,6 +527,56 @@ function NetworkTab({ name }: { name: string }) {
 
   return (
     <div className="space-y-4">
+      {/* SSH Access Card */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium flex items-center gap-1.5">
+            <Network className="h-4 w-4" /> SSH Access
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          {sshLoading ? (
+            <p className="text-xs text-muted-foreground">Loading SSH access info…</p>
+          ) : !sshUsername ? (
+            <p className="text-xs text-muted-foreground">No SSH credentials configured (VM was created without a username).</p>
+          ) : sshSvcError ? (
+            <p className="text-xs text-muted-foreground">SSH NodePort service not found for this VM.</p>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">NodePort</span>
+                <span className="font-mono text-xs">{nodePort ?? '—'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Node IP</span>
+                <span className="font-mono text-xs">{nodeIP ?? '—'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Username</span>
+                <span className="font-mono text-xs">{sshUsername}</span>
+              </div>
+              {sshCmd && (
+                <>
+                  <Separator />
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 bg-muted px-2 py-1 rounded text-xs font-mono break-all">
+                      {sshCmd}
+                    </code>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => navigator.clipboard.writeText(sshCmd)}
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-1.5">
@@ -499,60 +678,78 @@ function NetworkTab({ name }: { name: string }) {
             <DialogTitle>Add Network Interface</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
+            {/* Name — auto-suggested, editable */}
             <div>
-              <Label htmlFor="add-iface-name" className="text-xs">Name <span className="text-destructive" aria-hidden="true">*</span></Label>
+              <Label className="text-xs">Name <span className="text-destructive">*</span></Label>
               <Input
-                id="add-iface-name"
                 className="mt-1"
                 value={addName}
                 onChange={(e) => setAddName(e.target.value)}
                 placeholder="eth1"
-                aria-required="true"
               />
+              <p className="text-xs text-muted-foreground mt-0.5">Auto-suggested from existing interfaces.</p>
             </div>
+
+            {/* Type — dropdown */}
             <div>
-              <Label htmlFor="add-iface-type" className="text-xs">Type</Label>
-              <select
-                id="add-iface-type"
-                className="mt-1 w-full border border-input bg-background rounded-md px-3 py-1.5 text-sm"
+              <Label className="text-xs">Binding Type</Label>
+              <Select
                 value={addType}
-                onChange={(e) => setAddType(e.target.value as typeof addType)}
+                onValueChange={(v) => {
+                  setAddType(v as typeof addType)
+                  if (v === 'masquerade' || v === 'slirp') setAddNetwork('')
+                }}
               >
-                <option value="">— select type —</option>
-                <option value="masquerade">masquerade</option>
-                <option value="bridge">bridge</option>
-                <option value="sriov">sriov</option>
-                <option value="slirp">slirp</option>
-              </select>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="masquerade">masquerade — NAT (recommended)</SelectItem>
+                  <SelectItem value="bridge">bridge — L2 bridge</SelectItem>
+                  <SelectItem value="sriov">sriov — SR-IOV passthrough</SelectItem>
+                  <SelectItem value="slirp">slirp — userspace (legacy)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+
+            {/* Network — only shown for bridge/sriov */}
+            {(addType === 'bridge' || addType === 'sriov') && (
+              <div>
+                <Label className="text-xs">Multus Network Name <span className="text-destructive">*</span></Label>
+                <Input
+                  className="mt-1"
+                  value={addNetwork}
+                  onChange={(e) => setAddNetwork(e.target.value)}
+                  placeholder="default/my-network"
+                />
+                <p className="text-xs text-muted-foreground mt-0.5">NetworkAttachmentDefinition in namespace/name format.</p>
+              </div>
+            )}
+
+            {/* Model — dropdown */}
             <div>
-              <Label htmlFor="add-iface-network" className="text-xs">Network</Label>
-              <Input
-                id="add-iface-network"
-                className="mt-1"
-                value={addNetwork}
-                onChange={(e) => setAddNetwork(e.target.value)}
-                placeholder="pod-network"
-              />
+              <Label className="text-xs">NIC Model</Label>
+              <Select value={addModel} onValueChange={setAddModel}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select model" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="virtio">virtio (best performance)</SelectItem>
+                  <SelectItem value="e1000">e1000 (Intel, broad compatibility)</SelectItem>
+                  <SelectItem value="e1000e">e1000e (Intel, newer)</SelectItem>
+                  <SelectItem value="rtl8139">rtl8139 (legacy)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+
+            {/* MAC — optional */}
             <div>
-              <Label htmlFor="add-iface-mac" className="text-xs">MAC Address</Label>
+              <Label className="text-xs">MAC Address <span className="text-muted-foreground">(optional)</span></Label>
               <Input
-                id="add-iface-mac"
-                className="mt-1"
+                className="mt-1 font-mono"
                 value={addMac}
                 onChange={(e) => setAddMac(e.target.value)}
-                placeholder="de:ad:be:ef:00:01"
-              />
-            </div>
-            <div>
-              <Label htmlFor="add-iface-model" className="text-xs">Model</Label>
-              <Input
-                id="add-iface-model"
-                className="mt-1"
-                value={addModel}
-                onChange={(e) => setAddModel(e.target.value)}
-                placeholder="virtio"
+                placeholder="Leave blank to auto-assign"
               />
             </div>
           </div>
@@ -561,7 +758,7 @@ function NetworkTab({ name }: { name: string }) {
               Cancel
             </Button>
             <Button
-              disabled={!addName.trim() || addIface.isPending}
+              disabled={!addName.trim() || ((addType === 'bridge' || addType === 'sriov') && !addNetwork.trim()) || addIface.isPending}
               onClick={() => {
                 addIface.mutate(
                   {
@@ -569,7 +766,7 @@ function NetworkTab({ name }: { name: string }) {
                     type: addType || undefined,
                     network: addNetwork.trim() || undefined,
                     macAddress: addMac.trim() || undefined,
-                    model: addModel.trim() || undefined,
+                    model: addModel || undefined,
                   },
                   {
                     onSuccess: () => {
@@ -580,7 +777,7 @@ function NetworkTab({ name }: { name: string }) {
                 )
               }}
             >
-              {addIface.isPending ? 'Adding…' : 'Add'}
+              {addIface.isPending ? 'Adding…' : 'Add Interface'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -604,14 +801,18 @@ function NetworkTab({ name }: { name: string }) {
               />
             </div>
             <div>
-              <Label htmlFor="edit-iface-model" className="text-xs">Model</Label>
-              <Input
-                id="edit-iface-model"
-                className="mt-1"
-                value={editModel}
-                onChange={(e) => setEditModel(e.target.value)}
-                placeholder="virtio"
-              />
+              <Label className="text-xs">NIC Model</Label>
+              <Select value={editModel || 'virtio'} onValueChange={setEditModel}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Select model" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="virtio">virtio (best performance)</SelectItem>
+                  <SelectItem value="e1000">e1000 (Intel, broad compatibility)</SelectItem>
+                  <SelectItem value="e1000e">e1000e (Intel, newer)</SelectItem>
+                  <SelectItem value="rtl8139">rtl8139 (legacy)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>

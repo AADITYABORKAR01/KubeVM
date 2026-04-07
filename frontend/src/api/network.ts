@@ -51,6 +51,9 @@ export const networkApi = {
   listServices: () =>
     apiClient.get<K8sService[]>('/network/services').then((r) => r.data),
 
+  getService: (name: string) =>
+    apiClient.get<K8sService>(`/network/services/${name}`).then((r) => r.data),
+
   createService: (body: CreateServiceRequest) =>
     apiClient.post('/network/services', body),
 

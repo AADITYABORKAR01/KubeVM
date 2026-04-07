@@ -10,6 +10,7 @@ export interface VMCPUSpec {
   cores?: number
   sockets?: number
   threads?: number
+  maxSockets?: number
   dedicatedCpuPlacement?: boolean
 }
 
@@ -89,6 +90,8 @@ export interface CreateVMRequest {
   memoryMb: number
   diskGb: number
   sshKeyId?: string
+  vmUsername: string
+  vmPassword: string
   labels?: Record<string, string>
   annotations?: Record<string, string>
 }
@@ -111,7 +114,23 @@ export interface VMMigration {
     creationTimestamp?: string
   }
   spec?: { vmiName?: string }
-  status?: { phase?: string }
+  status?: {
+    phase?: string
+    phaseTransitionTimestamps?: Array<{
+      phase: string
+      phaseTransitionTimestamp: string
+    }>
+    migrationState?: {
+      sourcePod?: string
+      targetPod?: string
+      targetNode?: string
+      sourceNode?: string
+      startTimestamp?: string
+      endTimestamp?: string
+      failed?: boolean
+      completed?: boolean
+    }
+  }
 }
 
 export interface VMMigrationList {

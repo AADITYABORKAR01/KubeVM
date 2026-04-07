@@ -52,6 +52,8 @@ function CreateVM() {
       memoryMb: 2048,
       diskGb: 20,
       sshKeyId: 'none',
+      vmUsername: '',
+      vmPassword: '',
       labelsText: '',
       annotationsText: '',
     },
@@ -105,6 +107,8 @@ function CreateVM() {
       memoryMb: data.memoryMb,
       diskGb: data.diskGb,
       sshKeyId: data.sshKeyId === 'none' ? undefined : data.sshKeyId,
+      vmUsername: data.vmUsername,
+      vmPassword: data.vmPassword,
       labels,
       annotations,
     }
@@ -377,6 +381,36 @@ function CreateVM() {
                           ))}
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="vmUsername"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>VM Username</FormLabel>
+                      <FormControl>
+                        <Input placeholder="ubuntu" {...field} />
+                      </FormControl>
+                      <FormDescription>Linux user created inside the VM.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="vmPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>VM Password</FormLabel>
+                      <FormControl>
+                        <Input type="password" placeholder="••••••" {...field} />
+                      </FormControl>
+                      <FormDescription>Used for SSH password and root login.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

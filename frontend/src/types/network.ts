@@ -57,6 +57,7 @@ export interface ServicePort {
   targetPort: number
   protocol?: string
   name?: string
+  nodePort?: number
 }
 
 export interface K8sService {

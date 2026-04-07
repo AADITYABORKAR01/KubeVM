@@ -10,10 +10,12 @@ import (
 	"github.com/mayankgongal/industrial-project/internal/distros"
 	"github.com/mayankgongal/industrial-project/internal/errors"
 	gorqlite "github.com/rqlite/gorqlite"
+	"go.uber.org/zap"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	kubevirtv1 "kubevirt.io/api/core/v1"
 )
 
@@ -52,6 +54,8 @@ type CreateVMRequest struct {
 	MemoryMB    int64             `json:"memoryMb" binding:"required,min=512"`
 	DiskGB      int               `json:"diskGb" binding:"required,min=10"`
 	SSHKeyID    string            `json:"sshKeyId"`
+	VMUsername  string            `json:"vmUsername" binding:"required"`
+	VMPassword  string            `json:"vmPassword" binding:"required"`
 	Labels      map[string]string `json:"labels"`
 	Annotations map[string]string `json:"annotations"`
 }
@@ -147,8 +151,9 @@ func (h *Handler) CreateVM(c *gin.Context) {
 		return
 	}
 
-	// Build cloud-init userdata
-	userData := "#cloud-config\npackage_update: true\n"
+	// Build cloud-init userdata with user creation and SSH configuration
+	userData := fmt.Sprintf("#cloud-config\nssh_pwauth: true\ndisable_root: false\nusers:\n  - name: %s\n    sudo: ALL=(ALL) NOPASSWD:ALL\n    shell: /bin/bash\n    lock_passwd: false\nchpasswd:\n  list: |\n    root:%s\n    %s:%s\n  expire: false\nruncmd:\n  - sed -i 's/^#*PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config\n  - sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config\n  - systemctl restart ssh || systemctl restart sshd\n",
+		req.VMUsername, req.VMPassword, req.VMUsername, req.VMPassword)
 	if req.SSHKeyID != "" {
 		results, err := h.db.Query([]gorqlite.ParameterizedStatement{
 			{Query: "SELECT public_key FROM ssh_keys WHERE id = ?", Arguments: []interface{}{req.SSHKeyID}},
@@ -162,6 +167,13 @@ func (h *Handler) CreateVM(c *gin.Context) {
 		}
 	}
 
+	// Store SSH username in annotations for frontend display
+	annotations := req.Annotations
+	if annotations == nil {
+		annotations = make(map[string]string)
+	}
+	annotations["kubevm.io/ssh-username"] = req.VMUsername
+
 	running := false
 	diskName := req.Name + "-disk"
 	memReq := resource.NewQuantity(req.MemoryMB*1024*1024, resource.BinarySI)
@@ -171,7 +183,7 @@ func (h *Handler) CreateVM(c *gin.Context) {
 			Name:        req.Name,
 			Namespace:   ns,
 			Labels:      req.Labels,
-			Annotations: req.Annotations,
+			Annotations: annotations,
 		},
 		Spec: kubevirtv1.VirtualMachineSpec{
 			Running: &running,
@@ -181,7 +193,7 @@ func (h *Handler) CreateVM(c *gin.Context) {
 				},
 				Spec: kubevirtv1.VirtualMachineInstanceSpec{
 					Domain: kubevirtv1.DomainSpec{
-						CPU: &kubevirtv1.CPU{Cores: req.CPUCores},
+						CPU: &kubevirtv1.CPU{Cores: req.CPUCores, Sockets: 1, MaxSockets: 4},
 						Resources: kubevirtv1.ResourceRequirements{
 							Requests: corev1.ResourceList{
 								corev1.ResourceMemory: *memReq,
@@ -226,6 +238,32 @@ func (h *Handler) CreateVM(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
+
+	// Auto-create a NodePort Service so SSH is reachable from outside the cluster
+	sshSvc := &corev1.Service{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      req.Name + "-ssh",
+			Namespace: ns,
+			Labels: map[string]string{
+				"managed-by":     "industrial-backend",
+				"kubevirt.io/vm": req.Name,
+			},
+		},
+		Spec: corev1.ServiceSpec{
+			Type:     corev1.ServiceTypeNodePort,
+			Selector: map[string]string{"kubevirt.io/vm": req.Name},
+			Ports: []corev1.ServicePort{{
+				Name:       "ssh",
+				Port:       22,
+				TargetPort: intstr.FromInt(22),
+				Protocol:   corev1.ProtocolTCP,
+			}},
+		},
+	}
+	if _, svcErr := h.clients.Kubernetes.CoreV1().Services(ns).Create(ctx, sshSvc, metav1.CreateOptions{}); svcErr != nil {
+		h.logger.Warn("failed to create SSH NodePort service", zap.String("vm", req.Name), zap.Error(svcErr))
+	}
+
 	c.JSON(http.StatusCreated, created)
 }
 

@@ -41,6 +41,12 @@ export const createVMSchema = z.object({
     .int('Disk size must be an integer.')
     .min(1, 'Disk must be at least 1 GiB.'),
   sshKeyId: z.string().optional(),
+  vmUsername: z
+    .string()
+    .min(1, 'Username is required.')
+    .max(32, 'Username must be at most 32 characters.')
+    .regex(/^[a-z_][a-z0-9_-]*$/, 'Must be a valid Linux username (lowercase, no spaces).'),
+  vmPassword: z.string().min(6, 'Password must be at least 6 characters.'),
   labelsText: z.string().optional(),
   annotationsText: z.string().optional(),
 })

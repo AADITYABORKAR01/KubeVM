@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/mayankgongal/industrial-project/internal/errors"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kubevirtv1 "kubevirt.io/api/core/v1"
@@ -82,9 +83,20 @@ func (h *Handler) HotplugMemory(c *gin.Context) {
 		return
 	}
 
+	// Determine current memory: prefer Domain.Memory.Guest, fall back to Resources.Requests.
+	// VMs created via this API set memory only in Resources.Requests, so Domain.Memory.Guest is nil.
 	var currentBytes int64
 	if vm.Spec.Template.Spec.Domain.Memory != nil && vm.Spec.Template.Spec.Domain.Memory.Guest != nil {
 		currentBytes = vm.Spec.Template.Spec.Domain.Memory.Guest.Value()
+	} else if reqs := vm.Spec.Template.Spec.Domain.Resources.Requests; reqs != nil {
+		if mem, ok := reqs[corev1.ResourceMemory]; ok {
+			currentBytes = mem.Value()
+		}
+	}
+
+	if currentBytes == 0 {
+		apierrors.BadRequest(c, "could not determine current VM memory; ensure the VM spec has memory configured")
+		return
 	}
 
 	addBytes := req.AddMemoryMB * 1024 * 1024
@@ -98,6 +110,11 @@ func (h *Handler) HotplugMemory(c *gin.Context) {
 						"memory": map[string]interface{}{
 							"guest":    newTotal.String(),
 							"maxGuest": newTotal.String(),
+						},
+						"resources": map[string]interface{}{
+							"requests": map[string]interface{}{
+								"memory": newTotal.String(),
+							},
 						},
 					},
 				},
