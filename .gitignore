@@ -4,3 +4,4 @@ api/docs/
 .env
 vendor/
 .worktrees/
+.claude/settings.local.json

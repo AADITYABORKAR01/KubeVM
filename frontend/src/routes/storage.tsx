@@ -168,7 +168,9 @@ function StoragePage() {
       <Card>
         <CardHeader><CardTitle>DataVolumes</CardTitle></CardHeader>
         <CardContent>
-          {error && <ErrorAlert message={getErrorMessage(error)} />}
+          {error && (
+            <ErrorAlert message="CDI (Containerized Data Importer) is not installed in this cluster. DataVolumes are unavailable." />
+          )}
 
           {isLoading ? (
             <TableSkeleton rows={4} cols={5} />

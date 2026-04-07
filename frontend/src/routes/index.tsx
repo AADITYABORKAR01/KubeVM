@@ -73,7 +73,7 @@ function HealthIcon({ status }: { status: string }) {
 function Dashboard() {
   const { data: vms, isLoading: vmsLoading, error: vmsError } = useVMs()
   const { data: health, isLoading: healthLoading } = useHealth()
-  const { data: volumes, isLoading: volumesLoading } = useDataVolumes()
+  const { data: volumes, isLoading: volumesLoading, error: volumesError } = useDataVolumes()
   const { data: nodes, isLoading: nodesLoading } = useNodes()
   const globalEvents = useSSEStore((s) => s.globalEvents)
   const connectionState = useSSEStore((s) => s.connectionState['/events/vms'])
@@ -117,7 +117,8 @@ function Dashboard() {
         <StatCard
           icon={<HardDrive className="h-5 w-5" />}
           label="DataVolumes"
-          value={volumesLoading ? '—' : (volumes?.length ?? 0)}
+          value={volumesLoading ? '—' : volumesError ? 'N/A' : (volumes?.length ?? 0)}
+          sub={volumesError ? 'CDI not installed' : undefined}
           loading={volumesLoading}
           to="/storage"
         />
