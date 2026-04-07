@@ -74,7 +74,7 @@ var Catalog = []Distro{
 		Name: "opensuse-tumbleweed", DisplayName: "openSUSE Tumbleweed", Family: "suse",
 		DefaultUser: "opensuse", MinDiskGB: 10,
 		Versions: []Version{
-			{Tag: "1.0.0", ImageURL: "quay.io/containerdisks/opensuse-tumbleweed:1.0.0", Latest: true},
+			{Tag: "2026-04-07", ImageURL: "quay.io/containerdisks/opensuse-tumbleweed:1.0.0-2604070210", Latest: true},
 		},
 	},
 }
