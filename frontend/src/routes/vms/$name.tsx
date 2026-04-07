@@ -76,7 +76,7 @@ function VMDetailPage() {
   const deleteVM = useDeleteVM()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const { connectionState } = useSingleVMEvents(name)
-  const vmEvents = useSSEStore((s) => s.vmEvents[name] ?? [])
+  const vmEvents = useSSEStore((s) => s.vmEvents[name]) ?? []
 
   if (isLoading) {
     return (
