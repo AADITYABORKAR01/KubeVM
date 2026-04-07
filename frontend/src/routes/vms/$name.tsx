@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
@@ -53,6 +53,7 @@ import { useNodes } from '@/hooks/queries/useAdmin'
 import { useSingleVMEvents } from '@/hooks/useSingleVMEvents'
 import { useSSEStore } from '@/store/sseStore'
 import { getVMStatus } from '@/types/vm'
+import type { VirtualMachine, VMTemplateInterface } from '@/types/vm'
 import { formatAge, formatDate, formatCPU, formatMemory, formatMemoryMb } from '@/lib/formatters'
 import {
   Cpu,
@@ -204,7 +205,11 @@ function VMDetailPage() {
 
         {/* ── Network ── */}
         <TabsContent value="network">
-          <NetworkTab name={name} sshUsername={vm.metadata.annotations?.['kubevm.io/ssh-username']} />
+          <NetworkTab
+            name={name}
+            vm={vm}
+            sshUsername={vm.metadata.annotations?.['kubevm.io/ssh-username']}
+          />
         </TabsContent>
 
         {/* ── Storage ── */}
@@ -461,7 +466,30 @@ function ComputeTab({ name }: { name: string }) {
 }
 
 /* ── Network Tab ── */
-function NetworkTab({ name, sshUsername }: { name: string; sshUsername?: string }) {
+type InterfaceBindingType = 'masquerade' | 'bridge' | 'sriov' | 'slirp'
+const BINDING_TYPE_DESCRIPTIONS: Record<InterfaceBindingType, string> = {
+  masquerade: ' — NAT (recommended)',
+  bridge: ' — L2 bridge',
+  sriov: ' — SR-IOV passthrough',
+  slirp: ' — userspace (legacy)',
+}
+const MODEL_DESCRIPTIONS: Record<string, string> = {
+  virtio: ' (best performance)',
+  e1000: ' (Intel, broad compatibility)',
+  e1000e: ' (Intel, newer)',
+  rtl8139: ' (legacy)',
+}
+
+function getInterfaceBindingType(iface?: VMTemplateInterface): InterfaceBindingType | undefined {
+  if (!iface) return undefined
+  if (iface.bridge) return 'bridge'
+  if (iface.sriov) return 'sriov'
+  if (iface.slirp) return 'slirp'
+  if (iface.masquerade) return 'masquerade'
+  return undefined
+}
+
+function NetworkTab({ name, vm, sshUsername }: { name: string; vm: VirtualMachine; sshUsername?: string }) {
   const { data: sshSvc, isLoading: sshSvcLoading, isError: sshSvcError } = useSSHService(name)
   const { data: nodes, isLoading: nodesLoading } = useNodes()
   const nodePort = sshSvc?.spec?.ports?.find((p) => p.name === 'ssh')?.nodePort
@@ -495,6 +523,33 @@ function NetworkTab({ name, sshUsername }: { name: string; sshUsername?: string 
   const [addMac, setAddMac] = useState('')
   const [addModel, setAddModel] = useState('')
 
+  const vmTemplateInterfaces = vm.spec.template?.spec?.domain?.devices?.interfaces ?? []
+  const vmNetworks = vm.spec.template?.spec?.networks ?? []
+
+  const bindingTypeOptions = useMemo(() => {
+    const fromVM = vmTemplateInterfaces
+      .map(getInterfaceBindingType)
+      .filter((v): v is InterfaceBindingType => !!v)
+    const preferredOrder: InterfaceBindingType[] = ['masquerade', 'bridge', 'sriov', 'slirp']
+    return Array.from(new Set([...fromVM, ...preferredOrder]))
+  }, [vmTemplateInterfaces])
+
+  const modelOptions = useMemo(() => {
+    const fromVM = vmTemplateInterfaces
+      .map((iface) => iface.model?.trim())
+      .filter((model): model is string => !!model)
+    return Array.from(new Set([...fromVM, 'virtio', 'e1000', 'e1000e', 'rtl8139']))
+  }, [vmTemplateInterfaces])
+
+  const multusNetworkOptions = useMemo(() => {
+    const fromVM = vmNetworks
+      .map((network) => network.multus?.networkName?.trim())
+      .filter((network): network is string => !!network)
+    return Array.from(new Set(fromVM))
+  }, [vmNetworks])
+
+  const suggestedInterfaceName = useMemo(() => `eth${interfaces?.length ?? 0}`, [interfaces?.length])
+
   // Edit/update dialog
   const [editIface, setEditIface] = useState<string | null>(null)
   const [editMac, setEditMac] = useState('')
@@ -506,16 +561,19 @@ function NetworkTab({ name, sshUsername }: { name: string; sshUsername?: string 
     setEditModel(model ?? '')
   }
 
-  // Auto-suggest name when dialog opens (eth0 → eth1 → eth2…)
-  useEffect(() => {
-    if (addOpen) {
-      setAddName(`eth${interfaces?.length ?? 1}`)
-      setAddType('masquerade')
-      setAddModel('virtio')
-      setAddNetwork('')
-      setAddMac('')
-    }
-  }, [addOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  function getDefaultNetworkForType(type: InterfaceBindingType) {
+    return (type === 'bridge' || type === 'sriov') ? (multusNetworkOptions[0] ?? '') : ''
+  }
+
+  function openAddDialog() {
+    const nextType = bindingTypeOptions[0] ?? 'masquerade'
+    setAddName(suggestedInterfaceName)
+    setAddType(nextType)
+    setAddModel(modelOptions[0] ?? 'virtio')
+    setAddNetwork(getDefaultNetworkForType(nextType))
+    setAddMac('')
+    setAddOpen(true)
+  }
 
   function resetAdd() {
     setAddName('')
@@ -582,7 +640,7 @@ function NetworkTab({ name, sshUsername }: { name: string; sshUsername?: string 
           <CardTitle className="text-sm font-medium flex items-center gap-1.5">
             <Network className="h-4 w-4" /> Network Interfaces
           </CardTitle>
-          <Button size="sm" onClick={() => setAddOpen(true)}>
+          <Button size="sm" onClick={openAddDialog}>
             + Add Interface
           </Button>
         </CardHeader>
@@ -698,16 +756,21 @@ function NetworkTab({ name, sshUsername }: { name: string; sshUsername?: string 
                 onValueChange={(v) => {
                   setAddType(v as typeof addType)
                   if (v === 'masquerade' || v === 'slirp') setAddNetwork('')
+                  if ((v === 'bridge' || v === 'sriov') && !addNetwork) {
+                    setAddNetwork(getDefaultNetworkForType(v as InterfaceBindingType))
+                  }
                 }}
               >
                 <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="masquerade">masquerade — NAT (recommended)</SelectItem>
-                  <SelectItem value="bridge">bridge — L2 bridge</SelectItem>
-                  <SelectItem value="sriov">sriov — SR-IOV passthrough</SelectItem>
-                  <SelectItem value="slirp">slirp — userspace (legacy)</SelectItem>
+                  {bindingTypeOptions.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {type}
+                      {BINDING_TYPE_DESCRIPTIONS[type]}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -716,13 +779,27 @@ function NetworkTab({ name, sshUsername }: { name: string; sshUsername?: string 
             {(addType === 'bridge' || addType === 'sriov') && (
               <div>
                 <Label className="text-xs">Multus Network Name <span className="text-destructive">*</span></Label>
-                <Input
-                  className="mt-1"
-                  value={addNetwork}
-                  onChange={(e) => setAddNetwork(e.target.value)}
-                  placeholder="default/my-network"
-                />
-                <p className="text-xs text-muted-foreground mt-0.5">NetworkAttachmentDefinition in namespace/name format.</p>
+                {multusNetworkOptions.length > 0 ? (
+                  <Select value={addNetwork} onValueChange={setAddNetwork}>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Select existing network" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {multusNetworkOptions.map((network) => (
+                        <SelectItem key={network} value={network}>{network}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    className="mt-1"
+                    value={addNetwork}
+                    disabled
+                    aria-label="No Multus networks configured on this VM"
+                    placeholder="No existing Multus networks found on this VM"
+                  />
+                )}
+                <p className="text-xs text-muted-foreground mt-0.5">Pulled from this VM&apos;s existing network attachments.</p>
               </div>
             )}
 
@@ -734,10 +811,12 @@ function NetworkTab({ name, sshUsername }: { name: string; sshUsername?: string 
                   <SelectValue placeholder="Select model" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="virtio">virtio (best performance)</SelectItem>
-                  <SelectItem value="e1000">e1000 (Intel, broad compatibility)</SelectItem>
-                  <SelectItem value="e1000e">e1000e (Intel, newer)</SelectItem>
-                  <SelectItem value="rtl8139">rtl8139 (legacy)</SelectItem>
+                  {modelOptions.map((model) => (
+                    <SelectItem key={model} value={model}>
+                      {model}
+                      {MODEL_DESCRIPTIONS[model] ?? ''}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

@@ -27,6 +27,9 @@ export interface VMDomainSpec {
     maxGuest?: string
     hugepages?: { pageSize: string }
   }
+  devices?: {
+    interfaces?: VMTemplateInterface[]
+  }
 }
 
 export interface VMTemplateSpec {
@@ -79,6 +82,16 @@ export interface VMNetwork {
   name: string
   pod?: Record<string, unknown>
   multus?: { networkName: string }
+}
+
+export interface VMTemplateInterface {
+  name: string
+  model?: string
+  macAddress?: string
+  masquerade?: Record<string, unknown>
+  bridge?: Record<string, unknown>
+  sriov?: Record<string, unknown>
+  slirp?: Record<string, unknown>
 }
 
 export interface CreateVMRequest {
