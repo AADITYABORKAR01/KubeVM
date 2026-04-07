@@ -2,6 +2,9 @@ import { apiClient } from './client'
 import type { VirtualMachine, CreateVMRequest, VMCPUSpec, VMMemoryConfig, VMMigrationList, VMResourceRequirements, VMNodeAssignment } from '@/types/vm'
 
 export const computeApi = {
+  listNamespaces: () =>
+    apiClient.get<string[]>('/compute/namespaces').then((r) => r.data),
+
   listVMs: () =>
     apiClient.get<VirtualMachine[]>('/compute/vms').then((r) => r.data),
 

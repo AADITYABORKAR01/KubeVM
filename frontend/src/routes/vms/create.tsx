@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { TopBar } from '@/components/layout/TopBar'
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/form'
 import { useCreateVM } from '@/hooks/queries/useVMs'
 import { useDistros } from '@/hooks/queries/useDistros'
+import { useNamespaces } from '@/hooks/queries/useNamespaces'
 import { useSSHKeys } from '@/hooks/queries/useSSHKeys'
 import { ErrorAlert } from '@/components/shared/ErrorAlert'
 import { getErrorMessage } from '@/api/client'
@@ -32,13 +34,18 @@ function CreateVM() {
   const navigate = useNavigate()
   const createVM = useCreateVM()
   const { data: distros, isLoading: loadingDistros, error: distrosError } = useDistros()
+  const {
+    data: namespaces,
+    isLoading: loadingNamespaces,
+    error: namespacesError,
+  } = useNamespaces()
   const { data: sshKeys } = useSSHKeys()
 
   const form = useForm<CreateVMFormValues>({
     resolver: zodResolver(createVMSchema),
-    defaultValues: {
-      name: '',
-      namespace: 'default',
+      defaultValues: {
+        name: '',
+        namespace: '',
       distro: '',
       version: '',
       cpuCores: 2,
@@ -53,6 +60,15 @@ function CreateVM() {
   const watchedDistro = useWatch({ control: form.control, name: 'distro', defaultValue: '' })
 
   const selectedDistro = distros?.find((item) => item.name === watchedDistro)
+  const hasNamespaceOptions = (namespaces?.length ?? 0) > 0
+  const hasVersionOptions = (selectedDistro?.versions.length ?? 0) > 0
+
+  useEffect(() => {
+    if (!hasNamespaceOptions || !namespaces) return
+    const currentNamespace = form.getValues('namespace')
+    if (currentNamespace && namespaces.includes(currentNamespace)) return
+    form.setValue('namespace', namespaces.includes('default') ? 'default' : namespaces[0])
+  }, [form, hasNamespaceOptions, namespaces])
 
   const handleSubmit = form.handleSubmit((data) => {
     // Dynamic disk minimum validation based on selected distro
@@ -153,9 +169,40 @@ function CreateVM() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Namespace</FormLabel>
-                      <FormControl>
-                        <Input placeholder="default" {...field} />
-                      </FormControl>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={loadingNamespaces || !hasNamespaceOptions}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue
+                              placeholder={
+                                loadingNamespaces
+                                  ? 'Loading namespaces...'
+                                  : namespacesError
+                                    ? 'Failed to load namespaces'
+                                    : 'Select namespace'
+                              }
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {(namespaces ?? []).map((namespace) => (
+                            <SelectItem key={namespace} value={namespace}>
+                              {namespace}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {namespacesError ? (
+                        <FormDescription className="text-destructive">
+                          {getErrorMessage(namespacesError)}
+                        </FormDescription>
+                      ) : null}
+                      {!loadingNamespaces && !hasNamespaceOptions ? (
+                        <FormDescription>No namespaces available.</FormDescription>
+                      ) : null}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -208,11 +255,21 @@ function CreateVM() {
                       <Select
                         value={field.value}
                         onValueChange={field.onChange}
-                        disabled={!selectedDistro}
+                        disabled={loadingDistros || !selectedDistro || !hasVersionOptions}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select version" />
+                            <SelectValue
+                              placeholder={
+                                loadingDistros
+                                  ? 'Loading versions...'
+                                  : distrosError
+                                    ? 'Failed to load versions'
+                                    : !selectedDistro
+                                      ? 'Select distro first'
+                                      : 'Select version'
+                              }
+                            />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -223,6 +280,14 @@ function CreateVM() {
                           ))}
                         </SelectContent>
                       </Select>
+                      {distrosError ? (
+                        <FormDescription className="text-destructive">
+                          {getErrorMessage(distrosError)}
+                        </FormDescription>
+                      ) : null}
+                      {selectedDistro && !hasVersionOptions ? (
+                        <FormDescription>No versions available for selected distro.</FormDescription>
+                      ) : null}
                       <FormMessage />
                     </FormItem>
                   )}
