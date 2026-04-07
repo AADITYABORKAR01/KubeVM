@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: industrial-frontend:latest
+          image: docker.io/mayankgongal/industrial-frontend:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 80

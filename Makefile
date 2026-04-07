@@ -1,4 +1,6 @@
-.PHONY: run build swagger podman podman-frontend deploy deploy-all test
+.PHONY: run build swagger podman podman-frontend push push-frontend deploy deploy-all test
+
+REGISTRY := docker.io/mayankgongal
 
 run:
 	go run ./cmd/server/...
@@ -13,10 +15,16 @@ test:
 	go test ./...
 
 podman:
-	podman build -t industrial-backend:latest .
+	podman build -t $(REGISTRY)/industrial-backend:latest .
 
 podman-frontend:
-	podman build -t industrial-frontend:latest frontend/
+	podman build -t $(REGISTRY)/industrial-frontend:latest frontend/
+
+push:
+	podman push $(REGISTRY)/industrial-backend:latest
+
+push-frontend:
+	podman push $(REGISTRY)/industrial-frontend:latest
 
 deploy:
 	kubectl apply -f deployments/deployment.yaml -f deployments/service.yaml -f deployments/rbac.yaml

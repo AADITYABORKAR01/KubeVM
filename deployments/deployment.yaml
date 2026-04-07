@@ -19,7 +19,7 @@ spec:
       serviceAccountName: industrial-backend
       containers:
         - name: backend
-          image: industrial-backend:latest
+          image: docker.io/mayankgongal/industrial-backend:latest
           imagePullPolicy: Always
           ports:
             - name: http
@@ -58,13 +58,13 @@ spec:
               cpu: "500m"
               memory: "512Mi"
         - name: rqlite
-          image: rqlite/rqlite:8.21.0
+          image: docker.io/rqlite/rqlite:8.21.0
           imagePullPolicy: Always
           ports:
-            - name: http
+            - name: rqlite-http
               containerPort: 4001
               protocol: TCP
-            - name: raft
+            - name: rqlite-raft
               containerPort: 4002
               protocol: TCP
           args:
