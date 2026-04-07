@@ -1,4 +1,4 @@
-.PHONY: run build swagger docker deploy test
+.PHONY: run build swagger podman podman-frontend deploy deploy-all test
 
 run:
 	go run ./cmd/server/...
@@ -12,8 +12,14 @@ swagger:
 test:
 	go test ./...
 
-docker:
-	docker build -t industrial-backend:latest .
+podman:
+	podman build -t industrial-backend:latest .
+
+podman-frontend:
+	podman build -t industrial-frontend:latest frontend/
 
 deploy:
+	kubectl apply -f deployments/deployment.yaml -f deployments/service.yaml -f deployments/rbac.yaml
+
+deploy-all:
 	kubectl apply -f deployments/

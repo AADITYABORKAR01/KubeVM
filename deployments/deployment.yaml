@@ -20,7 +20,7 @@ spec:
       containers:
         - name: backend
           image: industrial-backend:latest
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 8080
@@ -59,7 +59,7 @@ spec:
               memory: "512Mi"
         - name: rqlite
           image: rqlite/rqlite:8.21.0
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 4001

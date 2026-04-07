@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: industrial-frontend
+  labels:
+    app: industrial-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: industrial-frontend
+  template:
+    metadata:
+      labels:
+        app: industrial-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: industrial-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi

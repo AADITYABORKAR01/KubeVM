@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: industrial-frontend
+  labels:
+    app: industrial-frontend
+spec:
+  selector:
+    app: industrial-frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+      name: http
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: industrial-frontend-nodeport
+  labels:
+    app: industrial-frontend
+spec:
+  selector:
+    app: industrial-frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+      name: http
+  type: NodePort
