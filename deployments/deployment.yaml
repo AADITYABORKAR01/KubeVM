@@ -17,21 +17,20 @@ spec:
         app: industrial-backend
     spec:
       serviceAccountName: industrial-backend
-      initContainers:
-        - name: wait-for-rqlite
-          image: docker.io/library/busybox:latest
+      containers:
+        - name: backend
+          image: docker.io/mayankgongal/industrial-backend:latest
+          imagePullPolicy: Always
           command:
-            - sh
+            - /bin/sh
             - -c
             - |
               until wget -qO- http://localhost:4001/status > /dev/null 2>&1; do
                 echo "waiting for rqlite...";
                 sleep 2;
               done
-      containers:
-        - name: backend
-          image: docker.io/mayankgongal/industrial-backend:latest
-          imagePullPolicy: Always
+              echo "rqlite ready, starting server"
+              exec ./server
           ports:
             - name: http
               containerPort: 8080
