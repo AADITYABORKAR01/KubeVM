@@ -29,24 +29,28 @@ var Catalog = []Distro{
 		Name: "ubuntu", DisplayName: "Ubuntu", Family: "debian",
 		DefaultUser: "ubuntu", MinDiskGB: 10,
 		Versions: []Version{
+			{Tag: "20.04", ImageURL: "quay.io/containerdisks/ubuntu:20.04"},
 			{Tag: "22.04", ImageURL: "quay.io/containerdisks/ubuntu:22.04"},
-			{Tag: "24.04", ImageURL: "quay.io/containerdisks/ubuntu:24.04", Latest: true},
+			{Tag: "24.04", ImageURL: "quay.io/containerdisks/ubuntu:24.04"},
+			{Tag: "25.04", ImageURL: "quay.io/containerdisks/ubuntu:25.04", Latest: true},
 		},
 	},
 	{
 		Name: "fedora", DisplayName: "Fedora", Family: "rhel",
 		DefaultUser: "fedora", MinDiskGB: 10,
 		Versions: []Version{
-			{Tag: "39", ImageURL: "quay.io/containerdisks/fedora:39"},
-			{Tag: "40", ImageURL: "quay.io/containerdisks/fedora:40", Latest: true},
+			{Tag: "40", ImageURL: "quay.io/containerdisks/fedora:40"},
+			{Tag: "41", ImageURL: "quay.io/containerdisks/fedora:41"},
+			{Tag: "42", ImageURL: "quay.io/containerdisks/fedora:42"},
+			{Tag: "43", ImageURL: "quay.io/containerdisks/fedora:43", Latest: true},
 		},
 	},
 	{
-		Name: "rocky", DisplayName: "Rocky Linux", Family: "rhel",
-		DefaultUser: "rocky", MinDiskGB: 10,
+		Name: "centos-stream", DisplayName: "CentOS Stream", Family: "rhel",
+		DefaultUser: "cloud-user", MinDiskGB: 10,
 		Versions: []Version{
-			{Tag: "8", ImageURL: "quay.io/containerdisks/rockylinux:8"},
-			{Tag: "9", ImageURL: "quay.io/containerdisks/rockylinux:9", Latest: true},
+			{Tag: "9", ImageURL: "quay.io/containerdisks/centos-stream:9"},
+			{Tag: "10", ImageURL: "quay.io/containerdisks/centos-stream:10", Latest: true},
 		},
 	},
 	{
@@ -54,28 +58,23 @@ var Catalog = []Distro{
 		DefaultUser: "debian", MinDiskGB: 10,
 		Versions: []Version{
 			{Tag: "11", ImageURL: "quay.io/containerdisks/debian:11"},
-			{Tag: "12", ImageURL: "quay.io/containerdisks/debian:12", Latest: true},
-		},
-	},
-	{
-		Name: "arch", DisplayName: "Arch Linux", Family: "arch",
-		DefaultUser: "arch", MinDiskGB: 10,
-		Versions: []Version{
-			{Tag: "latest", ImageURL: "quay.io/containerdisks/arch:latest", Latest: true},
+			{Tag: "12", ImageURL: "quay.io/containerdisks/debian:12"},
+			{Tag: "13", ImageURL: "quay.io/containerdisks/debian:13", Latest: true},
 		},
 	},
 	{
 		Name: "opensuse-leap", DisplayName: "openSUSE Leap", Family: "suse",
 		DefaultUser: "opensuse", MinDiskGB: 10,
 		Versions: []Version{
-			{Tag: "15.5", ImageURL: "quay.io/containerdisks/opensuse:15.5", Latest: true},
+			{Tag: "15.5", ImageURL: "quay.io/containerdisks/opensuse-leap:15.5"},
+			{Tag: "15.6", ImageURL: "quay.io/containerdisks/opensuse-leap:15.6", Latest: true},
 		},
 	},
 	{
 		Name: "opensuse-tumbleweed", DisplayName: "openSUSE Tumbleweed", Family: "suse",
 		DefaultUser: "opensuse", MinDiskGB: 10,
 		Versions: []Version{
-			{Tag: "latest", ImageURL: "quay.io/containerdisks/opensuse:tumbleweed", Latest: true},
+			{Tag: "1.0.0", ImageURL: "quay.io/containerdisks/opensuse-tumbleweed:1.0.0", Latest: true},
 		},
 	},
 }
@@ -135,7 +134,7 @@ func (h *Handler) ListDistros(c *gin.Context) {
 // @Description  Returns details for a specific Linux distribution
 // @Tags         catalog
 // @Produce      json
-// @Param        name path string true "Distro name (e.g. ubuntu, fedora, rocky)"
+// @Param        name path string true "Distro name (e.g. ubuntu, fedora, centos-stream)"
 // @Success      200  {object}  distros.Distro
 // @Failure      404  {object}  apierrors.APIError
 // @Router       /catalog/distros/{name} [get]
