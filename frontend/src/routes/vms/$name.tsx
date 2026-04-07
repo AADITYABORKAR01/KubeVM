@@ -437,7 +437,7 @@ function NetworkTab({ name }: { name: string }) {
                 ).map((iface, i) => {
                   const ifaceName = iface.name ?? `eth${i}`
                   return (
-                    <TableRow key={i}>
+                    <TableRow key={ifaceName}>
                       <TableCell className="font-mono text-xs">{ifaceName}</TableCell>
                       <TableCell className="text-xs">
                         {iface.ipAddresses?.join(', ') ?? '—'}
@@ -731,7 +731,7 @@ function StorageTab({ vmName }: { vmName: string }) {
                     containerDisk?: unknown
                   }>
                 ).map((v, i) => (
-                  <TableRow key={i}>
+                  <TableRow key={v.name ?? `vol-${i}`}>
                     <TableCell className="font-mono text-xs">{v.name ?? `vol-${i}`}</TableCell>
                     <TableCell className="text-xs">
                       {v.dataVolume

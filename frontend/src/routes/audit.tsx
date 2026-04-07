@@ -37,7 +37,7 @@ function AuditPage() {
   }), [vmName, action, status, limit, offset])
 
   const { data, isLoading, error } = useAuditLog(filters)
-  const hasMore = (data?.length ?? 0) >= limit
+  const hasMore = (data?.length ?? 0) === limit
 
   const nextPage = () => setOffset((v) => v + limit)
   const prevPage = () => setOffset((v) => Math.max(0, v - limit))
