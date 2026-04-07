@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 
 	"github.com/gin-gonic/gin"
 	"github.com/mayankgongal/industrial-project/internal/distros"
@@ -15,6 +16,31 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	kubevirtv1 "kubevirt.io/api/core/v1"
 )
+
+// ListNamespaces godoc
+// @Summary      List namespaces
+// @Description  Returns all namespaces available in the cluster
+// @Tags         compute
+// @Produce      json
+// @Success      200  {array}   string
+// @Failure      500  {object}  apierrors.APIError
+// @Router       /compute/namespaces [get]
+func (h *Handler) ListNamespaces(c *gin.Context) {
+	ctx := c.Request.Context()
+	list, err := h.clients.Kubernetes.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
+	if err != nil {
+		apierrors.K8sError(c, err)
+		return
+	}
+
+	namespaces := make([]string, 0, len(list.Items))
+	for i := range list.Items {
+		namespaces = append(namespaces, list.Items[i].Name)
+	}
+	sort.Strings(namespaces)
+
+	c.JSON(http.StatusOK, namespaces)
+}
 
 // CreateVMRequest is the request body for creating a new VM.
 type CreateVMRequest struct {

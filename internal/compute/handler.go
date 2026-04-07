@@ -21,6 +21,8 @@ func NewHandler(clients *k8s.Clients, db *db.DB, logger *zap.Logger) *Handler {
 
 // RegisterRoutes registers all compute routes on the given RouterGroup.
 func (h *Handler) RegisterRoutes(rg *gin.RouterGroup) {
+	rg.GET("/namespaces", h.ListNamespaces)
+
 	// VMs
 	rg.GET("/vms", h.ListVMs)
 	rg.POST("/vms", h.CreateVM)
