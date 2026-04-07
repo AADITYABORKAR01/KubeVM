@@ -61,6 +61,11 @@ vi.mock('@/hooks/queries/useVMNetwork', () => ({
   useRemoveInterface: vi.fn(),
   useHotplugInterface: vi.fn(),
   useUnplugInterface: vi.fn(),
+  useSSHService: vi.fn(),
+}))
+
+vi.mock('@/hooks/queries/useAdmin', () => ({
+  useNodes: vi.fn(),
 }))
 
 vi.mock('@/hooks/useSingleVMEvents', () => ({
@@ -113,8 +118,9 @@ import {
 } from '@/hooks/queries/useVMVolumes'
 import {
   useInterfaces, useAddInterface, useUpdateInterface,
-  useRemoveInterface, useHotplugInterface, useUnplugInterface,
+  useRemoveInterface, useHotplugInterface, useUnplugInterface, useSSHService,
 } from '@/hooks/queries/useVMNetwork'
+import { useNodes } from '@/hooks/queries/useAdmin'
 import { useSingleVMEvents } from '@/hooks/useSingleVMEvents'
 import { Route } from '@/routes/vms/$name'
 
@@ -128,14 +134,23 @@ const makeVM = (name: string): VirtualMachine => ({
   spec: {
     running: true,
     template: {
-      spec: {
-        domain: {
-          cpu: { cores: 2 },
-          resources: { requests: { memory: '2Gi' } },
+        spec: {
+          domain: {
+            cpu: { cores: 2 },
+            resources: { requests: { memory: '2Gi' } },
+            devices: {
+              interfaces: [
+                { name: 'eth0', model: 'e1000', bridge: {} },
+              ],
+            },
+          },
+          networks: [
+            { name: 'default', pod: {} },
+            { name: 'multus-a', multus: { networkName: 'default/net-a' } },
+          ],
         },
       },
     },
-  },
   status: { phase: 'Running', printableStatus: 'Running' },
 })
 
@@ -178,6 +193,15 @@ function setupMocks(vmName: string, events?: SSEEvent[]) {
   vi.mocked(useRemoveInterface).mockReturnValue(noopMutation as unknown as ReturnType<typeof useRemoveInterface>)
   vi.mocked(useHotplugInterface).mockReturnValue(noopMutation as unknown as ReturnType<typeof useHotplugInterface>)
   vi.mocked(useUnplugInterface).mockReturnValue(noopMutation as unknown as ReturnType<typeof useUnplugInterface>)
+  vi.mocked(useSSHService).mockReturnValue({
+    data: null,
+    isLoading: false,
+    isError: true,
+  } as unknown as ReturnType<typeof useSSHService>)
+  vi.mocked(useNodes).mockReturnValue({
+    data: [],
+    isLoading: false,
+  } as unknown as ReturnType<typeof useNodes>)
 
   vi.mocked(useSingleVMEvents).mockReturnValue({ connectionState: 'connected' })
 
@@ -256,5 +280,18 @@ describe('VMDetailPage – Events tab', () => {
     }
     // The selector (after fix) returns undefined when vmEvents[name] is absent
     expect(selector(stateWithNoEvents)).toBeUndefined()
+  })
+
+  it('prefills add-interface dropdowns from the current VM spec', async () => {
+    setupMocks('my-vm')
+    renderPage()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /network/i }))
+    await user.click(screen.getByRole('button', { name: /\+ add interface/i }))
+
+    expect(screen.getByDisplayValue('eth0')).toBeInTheDocument()
+    expect(screen.getByText('Pulled from this VM\'s existing network attachments.')).toBeInTheDocument()
+    expect(screen.getByText('default/net-a')).toBeInTheDocument()
   })
 })
