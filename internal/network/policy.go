@@ -33,7 +33,7 @@ func (h *Handler) ListNetworkPolicies(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, list)
+	c.JSON(http.StatusOK, list.Items)
 }
 
 // CreateNetworkPolicy godoc

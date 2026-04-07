@@ -38,7 +38,7 @@ func (h *Handler) ListMigrationPolicies(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, list)
+	c.JSON(http.StatusOK, list.Items)
 }
 
 // CreateMigrationPolicy godoc

@@ -52,7 +52,7 @@ func (h *Handler) ListDataSources(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, list)
+	c.JSON(http.StatusOK, list.Items)
 }
 
 // CreateDataSource godoc
@@ -138,7 +138,7 @@ func (h *Handler) ListDataVolumes(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, list)
+	c.JSON(http.StatusOK, list.Items)
 }
 
 // CreateDataVolume godoc
