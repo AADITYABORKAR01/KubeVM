@@ -1,3 +1,9 @@
+export interface HotplugVolumeRequest {
+  claimName: string
+  sourceType?: 'dataVolume' | 'persistentVolumeClaim'
+  bus?: 'virtio' | 'scsi' | 'sata'
+}
+
 export interface AttachVolumeRequest {
   name: string
   type: 'dataVolume' | 'persistentVolumeClaim' | 'containerDisk'

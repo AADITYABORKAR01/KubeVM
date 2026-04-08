@@ -27,9 +27,16 @@ type UpdateInterfaceRequest struct {
 	Model      string `json:"model"`
 }
 
+// ifaceWithIPs is the ListInterfaces response type; it embeds the KubeVirt
+// Interface spec and enriches it with live IP addresses from the VMI status.
+type ifaceWithIPs struct {
+	kubevirtv1.Interface
+	IPAddresses []string `json:"ipAddresses,omitempty"`
+}
+
 // ListInterfaces godoc
 // @Summary      List VM network interfaces
-// @Description  Returns all network interfaces attached to a VirtualMachine
+// @Description  Returns all network interfaces attached to a VirtualMachine, enriched with live IP addresses from the running VMI
 // @Tags         network
 // @Produce      json
 // @Param        name path string true "VM name"
@@ -45,14 +52,35 @@ func (h *Handler) ListInterfaces(c *gin.Context) {
 		apierrors.K8sError(c, err)
 		return
 	}
-	var ifaces []kubevirtv1.Interface
+	var specIfaces []kubevirtv1.Interface
 	if vm.Spec.Template != nil {
-		ifaces = vm.Spec.Template.Spec.Domain.Devices.Interfaces
+		specIfaces = vm.Spec.Template.Spec.Domain.Devices.Interfaces
 	}
-	if ifaces == nil {
-		ifaces = []kubevirtv1.Interface{}
+	if specIfaces == nil {
+		specIfaces = []kubevirtv1.Interface{}
 	}
-	c.JSON(http.StatusOK, ifaces)
+
+	// Try to get live IP addresses from the VMI status.
+	// If the VM is stopped there is no VMI, so we silently ignore the error.
+	ipMap := make(map[string][]string)
+	vmi, vmiErr := h.clients.KubeVirt.VirtualMachineInstance(h.clients.Namespace).Get(ctx, name, &metav1.GetOptions{})
+	if vmiErr == nil {
+		for _, vi := range vmi.Status.Interfaces {
+			seen := make(map[string]bool)
+			for _, ip := range append([]string{vi.IP}, vi.IPs...) {
+				if ip != "" && !seen[ip] {
+					seen[ip] = true
+					ipMap[vi.Name] = append(ipMap[vi.Name], ip)
+				}
+			}
+		}
+	}
+
+	result := make([]ifaceWithIPs, len(specIfaces))
+	for i, iface := range specIfaces {
+		result[i] = ifaceWithIPs{Interface: iface, IPAddresses: ipMap[iface.Name]}
+	}
+	c.JSON(http.StatusOK, result)
 }
 
 // AddInterface godoc

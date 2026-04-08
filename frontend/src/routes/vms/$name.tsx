@@ -38,6 +38,8 @@ import {
   useRestoreSnapshot,
   useVolumes,
   useDetachVolume,
+  useHotplugVolume,
+  useUnplugVolume,
   useCloneVM,
 } from '@/hooks/queries/useVMVolumes'
 import {
@@ -968,11 +970,13 @@ function NetworkTab({ name, vm, sshUsername }: { name: string; vm: VirtualMachin
 /* ── Storage Tab ── */
 function StorageTab({ vmName }: { vmName: string }) {
   const { data: volumes } = useVolumes(vmName)
-  const { data: snapshots } = useSnapshots(vmName)
+  const { data: snapshots, isError: snapshotsError } = useSnapshots(vmName)
   const createSnap = useCreateSnapshot(vmName)
   const deleteSnap = useDeleteSnapshot(vmName)
   const restoreSnap = useRestoreSnapshot(vmName)
   const detachVol = useDetachVolume(vmName)
+  const hotplugVol = useHotplugVolume(vmName)
+  const unplugVol = useUnplugVolume(vmName)
   const cloneVM = useCloneVM(vmName)
 
   const [snapName, setSnapName] = useState('')
@@ -981,14 +985,31 @@ function StorageTab({ vmName }: { vmName: string }) {
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false)
   const [cloneTarget, setCloneTarget] = useState('')
 
+  // Hotplug volume dialog state
+  const [hotplugVolOpen, setHotplugVolOpen] = useState(false)
+  const [hvVolName, setHvVolName] = useState('')
+  const [hvClaimName, setHvClaimName] = useState('')
+  const [hvSourceType, setHvSourceType] = useState<'persistentVolumeClaim' | 'dataVolume'>('persistentVolumeClaim')
+  const [hvBus, setHvBus] = useState<'virtio' | 'scsi' | 'sata'>('virtio')
+
+  function resetHotplugVol() {
+    setHvVolName('')
+    setHvClaimName('')
+    setHvSourceType('persistentVolumeClaim')
+    setHvBus('virtio')
+  }
+
   return (
     <div className="space-y-4">
       {/* Volumes */}
       <Card>
-        <CardHeader className="pb-2">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium flex items-center gap-1.5">
             <HardDrive className="h-4 w-4" /> Volumes
           </CardTitle>
+          <Button size="sm" onClick={() => { resetHotplugVol(); setHotplugVolOpen(true) }}>
+            <PlugZap className="h-3.5 w-3.5 mr-1" /> Hotplug Volume
+          </Button>
         </CardHeader>
         <CardContent>
           {!volumes || volumes.length === 0 ? (
@@ -1023,15 +1044,28 @@ function StorageTab({ vmName }: { vmName: string }) {
                             : 'Unknown'}
                     </TableCell>
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        onClick={() => detachVol.mutate(v.name ?? `vol-${i}`)}
-                        disabled={detachVol.isPending}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          title="Live-unplug this volume from the running VM"
+                          onClick={() => unplugVol.mutate(v.name ?? `vol-${i}`)}
+                          disabled={unplugVol.isPending}
+                        >
+                          <Plug className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          title="Remove volume from VM spec"
+                          onClick={() => detachVol.mutate(v.name ?? `vol-${i}`)}
+                          disabled={detachVol.isPending}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -1040,6 +1074,77 @@ function StorageTab({ vmName }: { vmName: string }) {
           )}
         </CardContent>
       </Card>
+
+      {/* Hotplug Volume Dialog */}
+      <Dialog open={hotplugVolOpen} onOpenChange={(o) => { setHotplugVolOpen(o); if (!o) resetHotplugVol() }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Hotplug Volume to Running VM</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label className="text-xs">Volume Name <span className="text-destructive">*</span></Label>
+              <Input
+                className="mt-1 font-mono"
+                value={hvVolName}
+                onChange={(e) => setHvVolName(e.target.value)}
+                placeholder="extra-disk"
+              />
+              <p className="text-xs text-muted-foreground mt-0.5">Name used to identify this volume inside the VM.</p>
+            </div>
+            <div>
+              <Label className="text-xs">PVC / DataVolume Claim Name <span className="text-destructive">*</span></Label>
+              <Input
+                className="mt-1 font-mono"
+                value={hvClaimName}
+                onChange={(e) => setHvClaimName(e.target.value)}
+                placeholder="my-pvc"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Source Type</Label>
+              <Select value={hvSourceType} onValueChange={(v) => setHvSourceType(v as typeof hvSourceType)}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="persistentVolumeClaim">PersistentVolumeClaim</SelectItem>
+                  <SelectItem value="dataVolume">DataVolume</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Disk Bus</Label>
+              <Select value={hvBus} onValueChange={(v) => setHvBus(v as typeof hvBus)}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="virtio">virtio (best performance)</SelectItem>
+                  <SelectItem value="scsi">scsi</SelectItem>
+                  <SelectItem value="sata">sata</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setHotplugVolOpen(false); resetHotplugVol() }}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!hvVolName.trim() || !hvClaimName.trim() || hotplugVol.isPending}
+              onClick={() => {
+                hotplugVol.mutate(
+                  { volName: hvVolName.trim(), body: { claimName: hvClaimName.trim(), sourceType: hvSourceType, bus: hvBus } },
+                  { onSuccess: () => { setHotplugVolOpen(false); resetHotplugVol() } },
+                )
+              }}
+            >
+              {hotplugVol.isPending ? 'Attaching…' : 'Attach'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Snapshots */}
       <Card>
@@ -1055,7 +1160,9 @@ function StorageTab({ vmName }: { vmName: string }) {
           </div>
         </CardHeader>
         <CardContent>
-          {!snapshots || snapshots.length === 0 ? (
+          {snapshotsError ? (
+            <p className="text-sm text-destructive">Failed to load snapshots — ensure the KubeVirt snapshot feature is enabled in your cluster.</p>
+          ) : !snapshots || snapshots.length === 0 ? (
             <p className="text-sm text-muted-foreground">No snapshots</p>
           ) : (
             <Table>

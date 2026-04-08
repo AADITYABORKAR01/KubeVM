@@ -177,6 +177,7 @@ func (h *Handler) CreateVM(c *gin.Context) {
 	running := false
 	diskName := req.Name + "-disk"
 	memReq := resource.NewQuantity(req.MemoryMB*1024*1024, resource.BinarySI)
+	maxMemReq := resource.NewQuantity(req.MemoryMB*1024*1024*4, resource.BinarySI)
 
 	vm := &kubevirtv1.VirtualMachine{
 		ObjectMeta: metav1.ObjectMeta{
@@ -194,6 +195,10 @@ func (h *Handler) CreateVM(c *gin.Context) {
 				Spec: kubevirtv1.VirtualMachineInstanceSpec{
 					Domain: kubevirtv1.DomainSpec{
 						CPU: &kubevirtv1.CPU{Cores: req.CPUCores, Sockets: 1, MaxSockets: 4},
+						Memory: &kubevirtv1.Memory{
+							Guest:    memReq,
+							MaxGuest: maxMemReq,
+						},
 						Resources: kubevirtv1.ResourceRequirements{
 							Requests: corev1.ResourceList{
 								corev1.ResourceMemory: *memReq,

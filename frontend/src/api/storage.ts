@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 import type {
   AttachVolumeRequest,
+  HotplugVolumeRequest,
   CreateSnapshotRequest,
   RestoreSnapshotRequest,
   CloneVMRequest,
@@ -20,6 +21,12 @@ export const storageApi = {
 
   detachVolume: (vmName: string, vol: string) =>
     apiClient.delete(`/storage/vms/${vmName}/volumes/${vol}`),
+
+  hotplugVolume: (vmName: string, volName: string, body: HotplugVolumeRequest) =>
+    apiClient.post(`/storage/vms/${vmName}/volumes/${volName}/hotplug`, body),
+
+  unplugVolume: (vmName: string, volName: string) =>
+    apiClient.delete(`/storage/vms/${vmName}/volumes/${volName}/hotplug`),
 
   listSnapshots: (vmName: string) =>
     apiClient.get<Snapshot[]>(`/storage/vms/${vmName}/snapshots`).then((r) => r.data),

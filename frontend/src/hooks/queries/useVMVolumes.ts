@@ -3,7 +3,7 @@ import { storageApi } from '@/api/storage'
 import { vmKeys } from '@/lib/queryClient'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/client'
-import type { AttachVolumeRequest, CreateSnapshotRequest, RestoreSnapshotRequest, CloneVMRequest } from '@/types/storage'
+import type { AttachVolumeRequest, HotplugVolumeRequest, CreateSnapshotRequest, RestoreSnapshotRequest, CloneVMRequest } from '@/types/storage'
 
 export function useVolumes(vmName: string) {
   return useQuery({
@@ -77,6 +77,31 @@ export function useRestoreSnapshot(vmName: string) {
     onSuccess: () => {
       toast.success('Snapshot restore initiated')
       qc.invalidateQueries({ queryKey: vmKeys.detail(vmName) })
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  })
+}
+
+export function useHotplugVolume(vmName: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ volName, body }: { volName: string; body: HotplugVolumeRequest }) =>
+      storageApi.hotplugVolume(vmName, volName, body),
+    onSuccess: () => {
+      toast.success('Volume hotplugged')
+      qc.invalidateQueries({ queryKey: vmKeys.volumes(vmName) })
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  })
+}
+
+export function useUnplugVolume(vmName: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (volName: string) => storageApi.unplugVolume(vmName, volName),
+    onSuccess: () => {
+      toast.success('Volume unplugged')
+      qc.invalidateQueries({ queryKey: vmKeys.volumes(vmName) })
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   })

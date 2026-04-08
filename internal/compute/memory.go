@@ -102,14 +102,24 @@ func (h *Handler) HotplugMemory(c *gin.Context) {
 	addBytes := req.AddMemoryMB * 1024 * 1024
 	newTotal := resource.NewQuantity(currentBytes+addBytes, resource.BinarySI)
 
+	// Validate against maxGuest so KubeVirt doesn't reject the hotplug.
+	if vm.Spec.Template.Spec.Domain.Memory != nil && vm.Spec.Template.Spec.Domain.Memory.MaxGuest != nil {
+		maxBytes := vm.Spec.Template.Spec.Domain.Memory.MaxGuest.Value()
+		if currentBytes+addBytes > maxBytes {
+			apierrors.BadRequest(c, fmt.Sprintf("requested total (%s) would exceed maxGuest (%s)", newTotal.String(), vm.Spec.Template.Spec.Domain.Memory.MaxGuest.String()))
+			return
+		}
+	}
+
+	// Only update domain.memory.guest (not maxGuest — that must be set at VM creation
+	// and cannot be changed on a running VM).
 	patch := map[string]interface{}{
 		"spec": map[string]interface{}{
 			"template": map[string]interface{}{
 				"spec": map[string]interface{}{
 					"domain": map[string]interface{}{
 						"memory": map[string]interface{}{
-							"guest":    newTotal.String(),
-							"maxGuest": newTotal.String(),
+							"guest": newTotal.String(),
 						},
 						"resources": map[string]interface{}{
 							"requests": map[string]interface{}{
