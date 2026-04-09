@@ -41,6 +41,8 @@ import {
   useHotplugVolume,
   useUnplugVolume,
   useCloneVM,
+  useAvailablePVs,
+  useHotplugFromPV,
 } from '@/hooks/queries/useVMVolumes'
 import {
   useInterfaces,
@@ -245,6 +247,16 @@ function VMDetailPage() {
   )
 }
 
+/** Convert a Kubernetes quantity string (e.g. "2Gi", "512Mi") to MiB */
+function parseMemoryToMib(s: string | undefined): number {
+  if (!s) return 0
+  const m = s.match(/^(\d+(?:\.\d+)?)(Ki|Mi|Gi|Ti)?$/)
+  if (!m) return 0
+  const n = parseFloat(m[1])
+  const units: Record<string, number> = { Ki: 1 / 1024, Mi: 1, Gi: 1024, Ti: 1024 * 1024 }
+  return n * (units[m[2] ?? ''] ?? 1)
+}
+
 /* ── Compute Tab ── */
 function ComputeTab({ name }: { name: string }) {
   const { data: cpu } = useVMCPU(name)
@@ -304,8 +316,9 @@ function ComputeTab({ name }: { name: string }) {
           <Separator />
           <div className="flex gap-2 items-end">
             <div className="flex-1">
-              <Label className="text-xs">Set Sockets (1 – {cpu?.maxSockets ?? 4})</Label>
+              <Label htmlFor="cpu-sockets-input" className="text-xs">Set Sockets (1 – {cpu?.maxSockets ?? 4})</Label>
               <Input
+                id="cpu-sockets-input"
                 type="number"
                 min={1}
                 max={cpu?.maxSockets ?? 4}
@@ -326,7 +339,7 @@ function ComputeTab({ name }: { name: string }) {
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Changes take effect after restarting the VM.
+            Live hotplug — changes take effect immediately while the VM is running.
           </p>
           <ErrorAlert message={hotplugCPU.error ? getErrorMessage(hotplugCPU.error) : null} />
         </CardContent>
@@ -340,14 +353,45 @@ function ComputeTab({ name }: { name: string }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <pre className="text-xs bg-muted p-2 rounded overflow-auto max-h-32">
-            {JSON.stringify(memory ?? {}, null, 2)}
-          </pre>
+          {/* Current memory breakdown */}
+          <div className="space-y-1.5 text-sm">
+            {(() => {
+              const currentStr = memory?.hugepages?.guest ?? memory?.memory?.memory
+              const maxStr = memory?.hugepages?.maxGuest
+              const currentMib = parseMemoryToMib(currentStr)
+              const maxMib = parseMemoryToMib(maxStr)
+              const headroomMib = maxMib > 0 ? maxMib - currentMib : null
+              return (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Current</span>
+                    <span className="font-mono">{formatMemory(currentStr)}</span>
+                  </div>
+                  {maxStr && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Maximum</span>
+                      <span className="font-mono">{formatMemory(maxStr)}</span>
+                    </div>
+                  )}
+                  {headroomMib !== null && (
+                    <>
+                      <Separator />
+                      <div className="flex justify-between font-medium">
+                        <span>Available headroom</span>
+                        <span className="font-mono text-primary">{formatMemoryMb(headroomMib)}</span>
+                      </div>
+                    </>
+                  )}
+                </>
+              )
+            })()}
+          </div>
           <Separator />
           <div className="flex gap-2 items-end">
             <div className="flex-1">
-              <Label className="text-xs">Add Memory (MiB)</Label>
+              <Label htmlFor="add-mem-input" className="text-xs">Add Memory (MiB)</Label>
               <Input
+                id="add-mem-input"
                 type="number"
                 min={256}
                 step={256}
@@ -355,6 +399,19 @@ function ComputeTab({ name }: { name: string }) {
                 onChange={(e) => setAddMemMb(e.target.value)}
                 className="h-8 mt-1"
               />
+              {(() => {
+                const currentStr = memory?.hugepages?.guest ?? memory?.memory?.memory
+                const currentMib = parseMemoryToMib(currentStr)
+                const addMib = parseInt(addMemMb) || 0
+                if (addMib > 0 && currentMib > 0) {
+                  return (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      New total will be: {formatMemoryMb(currentMib + addMib)}
+                    </p>
+                  )
+                }
+                return null
+              })()}
             </div>
             <Button
               size="sm"
@@ -364,6 +421,9 @@ function ComputeTab({ name }: { name: string }) {
               +{formatMemoryMb(parseInt(addMemMb) || 0)}
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Live hotplug — memory is added to the running VM up to the configured maximum.
+          </p>
           <ErrorAlert message={hotplugMem.error ? getErrorMessage(hotplugMem.error) : null} />
         </CardContent>
       </Card>
@@ -978,6 +1038,8 @@ function StorageTab({ vmName }: { vmName: string }) {
   const hotplugVol = useHotplugVolume(vmName)
   const unplugVol = useUnplugVolume(vmName)
   const cloneVM = useCloneVM(vmName)
+  const { data: availablePVs, isLoading: pvsLoading } = useAvailablePVs()
+  const hotplugFromPV = useHotplugFromPV(vmName)
 
   const [snapName, setSnapName] = useState('')
   const [snapDialogOpen, setSnapDialogOpen] = useState(false)
@@ -989,12 +1051,16 @@ function StorageTab({ vmName }: { vmName: string }) {
   const [hotplugVolOpen, setHotplugVolOpen] = useState(false)
   const [hvVolName, setHvVolName] = useState('')
   const [hvClaimName, setHvClaimName] = useState('')
+  const [hvSelectedPV, setHvSelectedPV] = useState('')
+  const [hvMode, setHvMode] = useState<'pv' | 'existing'>('pv')
   const [hvSourceType, setHvSourceType] = useState<'persistentVolumeClaim' | 'dataVolume'>('persistentVolumeClaim')
   const [hvBus, setHvBus] = useState<'virtio' | 'scsi' | 'sata'>('virtio')
 
   function resetHotplugVol() {
     setHvVolName('')
     setHvClaimName('')
+    setHvSelectedPV('')
+    setHvMode('pv')
     setHvSourceType('persistentVolumeClaim')
     setHvBus('virtio')
   }
@@ -1082,6 +1148,79 @@ function StorageTab({ vmName }: { vmName: string }) {
             <DialogTitle>Hotplug Volume to Running VM</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
+            {/* Mode selector */}
+            <div>
+              <Label className="text-xs">Attach from</Label>
+              <Select value={hvMode} onValueChange={(v) => { setHvMode(v as typeof hvMode); setHvClaimName(''); setHvSelectedPV(''); setHvVolName('') }}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pv">Available PersistentVolume (auto-create PVC)</SelectItem>
+                  <SelectItem value="existing">Existing PVC / DataVolume</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {hvMode === 'pv' ? (
+              <>
+                <div>
+                  <Label className="text-xs">Available PersistentVolume <span className="text-destructive">*</span></Label>
+                  {pvsLoading ? (
+                    <p className="text-xs text-muted-foreground mt-1">Loading available PVs…</p>
+                  ) : !availablePVs || availablePVs.length === 0 ? (
+                    <p className="text-xs text-destructive mt-1">No available PersistentVolumes found. Create one first via kubectl.</p>
+                  ) : (
+                    <Select
+                      value={hvSelectedPV}
+                      onValueChange={(pv) => {
+                        setHvSelectedPV(pv)
+                        if (!hvVolName) setHvVolName(pv.replace(/[^a-z0-9-]/gi, '-').toLowerCase())
+                      }}
+                    >
+                      <SelectTrigger className="mt-1 font-mono">
+                        <SelectValue placeholder="Select a PV…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availablePVs.map((pv) => (
+                          <SelectItem key={pv.name} value={pv.name}>
+                            <span className="font-mono">{pv.name}</span>
+                            <span className="text-muted-foreground ml-2 text-xs">{pv.capacity}</span>
+                            {pv.storageClass && <span className="text-muted-foreground ml-1 text-xs">· {pv.storageClass}</span>}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-0.5">A PVC will be automatically created and bound to the selected PV.</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <Label className="text-xs">PVC / DataVolume Claim Name <span className="text-destructive">*</span></Label>
+                  <Input
+                    className="mt-1 font-mono"
+                    value={hvClaimName}
+                    onChange={(e) => setHvClaimName(e.target.value)}
+                    placeholder="my-pvc"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Source Type</Label>
+                  <Select value={hvSourceType} onValueChange={(v) => setHvSourceType(v as typeof hvSourceType)}>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="persistentVolumeClaim">PersistentVolumeClaim</SelectItem>
+                      <SelectItem value="dataVolume">DataVolume</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+
             <div>
               <Label className="text-xs">Volume Name <span className="text-destructive">*</span></Label>
               <Input
@@ -1091,27 +1230,6 @@ function StorageTab({ vmName }: { vmName: string }) {
                 placeholder="extra-disk"
               />
               <p className="text-xs text-muted-foreground mt-0.5">Name used to identify this volume inside the VM.</p>
-            </div>
-            <div>
-              <Label className="text-xs">PVC / DataVolume Claim Name <span className="text-destructive">*</span></Label>
-              <Input
-                className="mt-1 font-mono"
-                value={hvClaimName}
-                onChange={(e) => setHvClaimName(e.target.value)}
-                placeholder="my-pvc"
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Source Type</Label>
-              <Select value={hvSourceType} onValueChange={(v) => setHvSourceType(v as typeof hvSourceType)}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="persistentVolumeClaim">PersistentVolumeClaim</SelectItem>
-                  <SelectItem value="dataVolume">DataVolume</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
             <div>
               <Label className="text-xs">Disk Bus</Label>
@@ -1132,15 +1250,26 @@ function StorageTab({ vmName }: { vmName: string }) {
               Cancel
             </Button>
             <Button
-              disabled={!hvVolName.trim() || !hvClaimName.trim() || hotplugVol.isPending}
+              disabled={
+                !hvVolName.trim() ||
+                (hvMode === 'pv' ? !hvSelectedPV : !hvClaimName.trim()) ||
+                hotplugFromPV.isPending || hotplugVol.isPending
+              }
               onClick={() => {
-                hotplugVol.mutate(
-                  { volName: hvVolName.trim(), body: { claimName: hvClaimName.trim(), sourceType: hvSourceType, bus: hvBus } },
-                  { onSuccess: () => { setHotplugVolOpen(false); resetHotplugVol() } },
-                )
+                if (hvMode === 'pv') {
+                  hotplugFromPV.mutate(
+                    { volName: hvVolName.trim(), body: { pvName: hvSelectedPV, bus: hvBus } },
+                    { onSuccess: () => { setHotplugVolOpen(false); resetHotplugVol() } },
+                  )
+                } else {
+                  hotplugVol.mutate(
+                    { volName: hvVolName.trim(), body: { claimName: hvClaimName.trim(), sourceType: hvSourceType, bus: hvBus } },
+                    { onSuccess: () => { setHotplugVolOpen(false); resetHotplugVol() } },
+                  )
+                }
               }}
             >
-              {hotplugVol.isPending ? 'Attaching…' : 'Attach'}
+              {hotplugFromPV.isPending || hotplugVol.isPending ? 'Attaching…' : 'Attach'}
             </Button>
           </DialogFooter>
         </DialogContent>

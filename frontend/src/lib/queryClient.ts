@@ -41,8 +41,10 @@ export const networkKeys = {
 }
 
 export const storageKeys = {
-  dataVolumes: () => ['storage', 'cdi', 'datavolumes'] as const,
-  progress:    (n: string) => ['storage', 'cdi', 'datavolumes', n, 'progress'] as const,
+  dataVolumes:    () => ['storage', 'cdi', 'datavolumes'] as const,
+  progress:       (n: string) => ['storage', 'cdi', 'datavolumes', n, 'progress'] as const,
+  availablePVs:   () => ['storage', 'k8s', 'pvs'] as const,
+  storageClasses: () => ['storage', 'k8s', 'storageclasses'] as const,
 }
 
 export const catalogKeys  = { all: () => ['catalog', 'distros'] as const }

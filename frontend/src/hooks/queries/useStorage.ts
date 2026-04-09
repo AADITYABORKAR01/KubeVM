@@ -5,6 +5,14 @@ import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/client'
 import type { CreateDataVolumeRequest } from '@/types/storage'
 
+export function useStorageClasses() {
+  return useQuery({
+    queryKey: storageKeys.storageClasses(),
+    queryFn: storageApi.listStorageClasses,
+    staleTime: 60_000,
+  })
+}
+
 export function useDataVolumes() {
   return useQuery({
     queryKey: storageKeys.dataVolumes(),

@@ -1,9 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { storageApi } from '@/api/storage'
-import { vmKeys } from '@/lib/queryClient'
+import { vmKeys, storageKeys } from '@/lib/queryClient'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/api/client'
-import type { AttachVolumeRequest, HotplugVolumeRequest, CreateSnapshotRequest, RestoreSnapshotRequest, CloneVMRequest } from '@/types/storage'
+import type { AttachVolumeRequest, HotplugVolumeRequest, HotplugFromPVRequest, CreateSnapshotRequest, RestoreSnapshotRequest, CloneVMRequest } from '@/types/storage'
 
 export function useVolumes(vmName: string) {
   return useQuery({
@@ -77,6 +77,28 @@ export function useRestoreSnapshot(vmName: string) {
     onSuccess: () => {
       toast.success('Snapshot restore initiated')
       qc.invalidateQueries({ queryKey: vmKeys.detail(vmName) })
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  })
+}
+
+export function useAvailablePVs() {
+  return useQuery({
+    queryKey: storageKeys.availablePVs(),
+    queryFn: storageApi.listAvailablePVs,
+    staleTime: 10_000,
+  })
+}
+
+export function useHotplugFromPV(vmName: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ volName, body }: { volName: string; body: HotplugFromPVRequest }) =>
+      storageApi.hotplugFromPV(vmName, volName, body),
+    onSuccess: () => {
+      toast.success('Volume hotplugged from PV')
+      qc.invalidateQueries({ queryKey: vmKeys.volumes(vmName) })
+      qc.invalidateQueries({ queryKey: storageKeys.availablePVs() })
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   })

@@ -60,6 +60,30 @@ export interface CreateDataVolumeRequest {
   sourceUrl?: string
 }
 
+export interface StorageClassInfo {
+  name: string
+  provisioner: string
+  isDefault: boolean
+}
+
+export interface AvailablePV {
+  name: string
+  capacity: string
+  accessModes: string[]
+  storageClass: string
+}
+
+export interface HotplugFromPVRequest {
+  pvName: string
+  bus?: 'virtio' | 'scsi' | 'sata'
+}
+
+export interface HotplugFromPVResponse {
+  pvcName: string
+  pvName: string
+  volName: string
+}
+
 export interface Snapshot {
   metadata: {
     name: string

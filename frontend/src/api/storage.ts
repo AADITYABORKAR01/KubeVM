@@ -2,6 +2,10 @@ import { apiClient } from './client'
 import type {
   AttachVolumeRequest,
   HotplugVolumeRequest,
+  HotplugFromPVRequest,
+  HotplugFromPVResponse,
+  AvailablePV,
+  StorageClassInfo,
   CreateSnapshotRequest,
   RestoreSnapshotRequest,
   CloneVMRequest,
@@ -42,6 +46,15 @@ export const storageApi = {
 
   cloneVM: (vmName: string, body: CloneVMRequest) =>
     apiClient.post(`/storage/vms/${vmName}/clone`, body),
+
+  listAvailablePVs: () =>
+    apiClient.get<AvailablePV[]>('/storage/k8s/pvs').then((r) => r.data),
+
+  listStorageClasses: () =>
+    apiClient.get<StorageClassInfo[]>('/storage/k8s/storageclasses').then((r) => r.data),
+
+  hotplugFromPV: (vmName: string, volName: string, body: HotplugFromPVRequest) =>
+    apiClient.post<HotplugFromPVResponse>(`/storage/vms/${vmName}/volumes/${volName}/hotplug-from-pv`, body).then((r) => r.data),
 
   listDataVolumes: () =>
     apiClient.get<DataVolume[]>('/storage/cdi/datavolumes').then((r) => r.data),

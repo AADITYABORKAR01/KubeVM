@@ -31,6 +31,11 @@ func (h *Handler) RegisterRoutes(rg *gin.RouterGroup) {
 	// Hotplug
 	rg.POST("/vms/:name/volumes/:vol/hotplug", h.HotplugVolume)
 	rg.DELETE("/vms/:name/volumes/:vol/hotplug", h.UnplugVolume)
+	rg.POST("/vms/:name/volumes/:vol/hotplug-from-pv", h.HotplugFromPV)
+
+	// PersistentVolume and StorageClass listing (for hotplug/create dialogs)
+	rg.GET("/k8s/pvs", h.ListAvailablePVs)
+	rg.GET("/k8s/storageclasses", h.ListStorageClasses)
 
 	// Snapshots
 	rg.GET("/vms/:name/snapshots", h.ListSnapshots)

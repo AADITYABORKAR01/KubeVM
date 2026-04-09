@@ -51,7 +51,11 @@ vi.mock('@/hooks/queries/useVMVolumes', () => ({
   useRestoreSnapshot: vi.fn(),
   useVolumes: vi.fn(),
   useDetachVolume: vi.fn(),
+  useHotplugVolume: vi.fn(),
+  useUnplugVolume: vi.fn(),
   useCloneVM: vi.fn(),
+  useAvailablePVs: vi.fn(),
+  useHotplugFromPV: vi.fn(),
 }))
 
 vi.mock('@/hooks/queries/useVMNetwork', () => ({
@@ -114,7 +118,9 @@ import {
 } from '@/hooks/queries/useVMCompute'
 import {
   useSnapshots, useCreateSnapshot, useDeleteSnapshot,
-  useRestoreSnapshot, useVolumes, useDetachVolume, useCloneVM,
+  useRestoreSnapshot, useVolumes, useDetachVolume,
+  useHotplugVolume, useUnplugVolume,
+  useCloneVM, useAvailablePVs, useHotplugFromPV,
 } from '@/hooks/queries/useVMVolumes'
 import {
   useInterfaces, useAddInterface, useUpdateInterface,
@@ -185,7 +191,11 @@ function setupMocks(vmName: string, events?: SSEEvent[]) {
   vi.mocked(useDeleteSnapshot).mockReturnValue(noopMutation as unknown as ReturnType<typeof useDeleteSnapshot>)
   vi.mocked(useRestoreSnapshot).mockReturnValue(noopMutation as unknown as ReturnType<typeof useRestoreSnapshot>)
   vi.mocked(useDetachVolume).mockReturnValue(noopMutation as unknown as ReturnType<typeof useDetachVolume>)
+  vi.mocked(useHotplugVolume).mockReturnValue(noopMutation as unknown as ReturnType<typeof useHotplugVolume>)
+  vi.mocked(useUnplugVolume).mockReturnValue(noopMutation as unknown as ReturnType<typeof useUnplugVolume>)
   vi.mocked(useCloneVM).mockReturnValue(noopMutation as unknown as ReturnType<typeof useCloneVM>)
+  vi.mocked(useAvailablePVs).mockReturnValue({ data: [], isLoading: false } as unknown as ReturnType<typeof useAvailablePVs>)
+  vi.mocked(useHotplugFromPV).mockReturnValue(noopMutation as unknown as ReturnType<typeof useHotplugFromPV>)
 
   vi.mocked(useInterfaces).mockReturnValue({ data: [], isLoading: false } as unknown as ReturnType<typeof useInterfaces>)
   vi.mocked(useAddInterface).mockReturnValue(noopMutation as unknown as ReturnType<typeof useAddInterface>)
@@ -300,5 +310,89 @@ describe('VMDetailPage – Events tab', () => {
     const comboboxTexts = screen.getAllByRole('combobox').map((combobox) => combobox.textContent ?? '')
     expect(comboboxTexts.some((text) => text.includes('bridge'))).toBe(true)
     expect(comboboxTexts.some((text) => text.includes('e1000'))).toBe(true)
+  })
+})
+
+describe('VMDetailPage – Compute tab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('renders CPU card with socket input and Apply button', async () => {
+    setupMocks('my-vm')
+    renderPage()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /compute/i }))
+
+    expect(screen.getByText('CPU')).toBeInTheDocument()
+    expect(screen.getByLabelText(/set sockets/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /apply/i })).toBeInTheDocument()
+  })
+
+  it('calls hotplugCPU.mutate with parsed socket count when Apply is clicked', async () => {
+    setupMocks('my-vm')
+    const mockMutate = vi.fn()
+    vi.mocked(useHotplugCPU).mockReturnValue({
+      mutate: mockMutate,
+      isPending: false,
+      error: null,
+    } as unknown as ReturnType<typeof useHotplugCPU>)
+    renderPage()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /compute/i }))
+
+    const input = screen.getByLabelText(/set sockets/i)
+    await user.clear(input)
+    await user.type(input, '3')
+    await user.click(screen.getByRole('button', { name: /apply/i }))
+
+    expect(mockMutate).toHaveBeenCalledWith(3)
+  })
+
+  it('renders Memory card with Current, Maximum, and Available headroom rows', async () => {
+    setupMocks('my-vm')
+    vi.mocked(useVMMemory).mockReturnValue({
+      data: {
+        memory: { memory: '1Gi' },
+        hugepages: { guest: '1Gi', maxGuest: '4Gi' },
+      },
+    } as unknown as ReturnType<typeof useVMMemory>)
+    renderPage()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /compute/i }))
+
+    expect(screen.getByText('Current')).toBeInTheDocument()
+    expect(screen.getByText('Maximum')).toBeInTheDocument()
+    expect(screen.getByText('Available headroom')).toBeInTheDocument()
+  })
+
+  it('calls hotplugMemory.mutate with MiB value when + button is clicked', async () => {
+    setupMocks('my-vm')
+    vi.mocked(useVMMemory).mockReturnValue({
+      data: {
+        memory: { memory: '1Gi' },
+        hugepages: { guest: '1Gi', maxGuest: '4Gi' },
+      },
+    } as unknown as ReturnType<typeof useVMMemory>)
+    const mockMutate = vi.fn()
+    vi.mocked(useHotplugMemory).mockReturnValue({
+      mutate: mockMutate,
+      isPending: false,
+      error: null,
+    } as unknown as ReturnType<typeof useHotplugMemory>)
+    renderPage()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /compute/i }))
+
+    const input = screen.getByLabelText(/add memory/i)
+    await user.clear(input)
+    await user.type(input, '1024')
+    await user.click(screen.getByRole('button', { name: /^\+/i }))
+
+    expect(mockMutate).toHaveBeenCalledWith(1024)
   })
 })

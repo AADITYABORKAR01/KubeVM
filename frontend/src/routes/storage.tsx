@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -20,7 +20,7 @@ import { TableSkeleton } from '@/components/shared/LoadingSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { ErrorAlert } from '@/components/shared/ErrorAlert'
-import { useDataVolumes, useCreateDataVolume, useDeleteDataVolume } from '@/hooks/queries/useStorage'
+import { useDataVolumes, useCreateDataVolume, useDeleteDataVolume, useStorageClasses } from '@/hooks/queries/useStorage'
 import { formatAge } from '@/lib/formatters'
 import { getErrorMessage } from '@/api/client'
 import { HardDrive, Trash2 } from 'lucide-react'
@@ -32,6 +32,7 @@ export const Route = createFileRoute('/storage')({
 
 const createDVSchema = z.object({
   name: z.string().min(1, 'Name is required').max(63).regex(DNS_1123_REGEX, 'Must be a valid DNS name (lowercase, numbers, hyphens).'),
+  storageClass: z.string().min(1, 'Storage class is required — without one the volume will stay Pending.'),
   sizeGi: z.number().int().min(1, 'Size must be at least 1 GiB'),
   sourceType: z.enum(['blank', 'http', 'registry']),
   sourceUrl: z.string().optional(),
@@ -48,14 +49,24 @@ function phaseVariant(phase: string | undefined): 'default' | 'secondary' | 'des
 
 function StoragePage() {
   const { data: volumes, isLoading, error } = useDataVolumes()
+  const { data: storageClasses, isLoading: scLoading } = useStorageClasses()
   const createDV = useCreateDataVolume()
   const deleteDV = useDeleteDataVolume()
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
+  const defaultSC = storageClasses?.find((sc) => sc.isDefault)?.name ?? ''
+
   const form = useForm<CreateDVFormValues>({
     resolver: zodResolver(createDVSchema),
-    defaultValues: { name: '', sizeGi: 10, sourceType: 'blank', sourceUrl: '' },
+    defaultValues: { name: '', storageClass: '', sizeGi: 10, sourceType: 'blank', sourceUrl: '' },
   })
+
+  // Auto-fill the default storage class once it loads
+  useEffect(() => {
+    if (defaultSC && !form.getValues('storageClass')) {
+      form.setValue('storageClass', defaultSC)
+    }
+  }, [defaultSC, form])
 
   const watchedSource = form.watch('sourceType')
 
@@ -66,6 +77,7 @@ function StoragePage() {
     }
     const body: CreateDataVolumeRequest = {
       name: data.name,
+      storageClass: data.storageClass,
       sizeGi: data.sizeGi,
       sourceType: data.sourceType,
       sourceUrl: data.sourceType !== 'blank' ? data.sourceUrl : undefined,
@@ -93,7 +105,7 @@ function StoragePage() {
           )}
           <Form {...form}>
             <form className="space-y-3" onSubmit={handleCreate}>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                 <FormField
                   control={form.control}
                   name="name"
@@ -101,6 +113,33 @@ function StoragePage() {
                     <FormItem>
                       <FormLabel>Name</FormLabel>
                       <FormControl><Input placeholder="my-volume" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="storageClass"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Storage Class <span className="text-destructive">*</span></FormLabel>
+                      {scLoading ? (
+                        <FormControl><Input placeholder="Loading…" disabled /></FormControl>
+                      ) : !storageClasses?.length ? (
+                        <FormControl><Input placeholder="No storage classes found" disabled className="text-destructive" /></FormControl>
+                      ) : (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger></FormControl>
+                          <SelectContent>
+                            {storageClasses.map((sc) => (
+                              <SelectItem key={sc.name} value={sc.name}>
+                                {sc.name}
+                                {sc.isDefault && <span className="ml-1 text-xs text-muted-foreground">(default)</span>}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
